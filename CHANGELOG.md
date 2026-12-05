@@ -2,6 +2,29 @@
 
 Ghi lại các thay đổi đáng chú ý của trang YEP 2026. Mục mới nhất ở trên cùng.
 
+## 2026-12-05
+
+### Thêm
+- **Đổi toàn bộ trang sang concept "TURN UP THE COLORS · Góp Sắc Thành Xuân"** (theo bộ Canva của agency), thay chủ đề Tết Đinh Mùi.
+  - Hệ màu sáng: trời xanh, dải cầu vồng, 5 sắc (Tiên Phong `#ff3131`, Lạc Quan `#ffd447`, Hoà Hợp `#2eb34a`, Kiến Tạo `#1e88e5`, Thấu Cảm `#9b4dff`); font tiêu đề Montserrat 900 italic. Bảng màu JS dùng chung ở `assets/js/world/palette.js`.
+  - Landing: 8 điểm dừng (hero, 4 chương Bản Sắc / Hoà Sắc / Tỏa Sắc / Sắc Xuân, chương trình, mini game, hẹn gặp). Cảnh 3D mới trong `assets/js/world/chapters.js` (thay `cities.js`): đường cầu vồng, vân tay đa sắc, bục 5 sắc, khối chữ TERUMO, sân khấu LED + cúp, robot vân tay "READY FOR 2027", cổng chào. Pháo hoa 5 sắc hiện rõ trên nền trời sáng.
+  - Thông tin sự kiện và chương trình theo 4 chương (16:30–20:30, 15/01/2027, sân ngoài trời nhà máy, KCN Long Đức). Bỏ đếm ngược Tết.
+  - Chỗ đặt ảnh key visual: `assets/img/kv.jpg`, `assets/img/kv-title.png` (chưa có thì dùng chữ/nền CSS).
+- **Phương án cho thiết bị/OS cũ**: phân 3 mức `tier-full` / `tier-low` / `lite` ngay trong `<head>`. Bản `lite` (trình duyệt thiếu import map hoặc WebGL2, máy yếu, bật giảm chuyển động, hoặc `?lite`) bỏ 3D, hiện nền KV tĩnh và đủ nội dung. 3D tách sang `assets/js/scene.js`, tải động; tải lỗi thì tự về nền tĩnh; FPS thấp thì tự tắt bloom. `?3d` ép bật 3D.
+
+### Sửa
+- Mini game đổi giao diện theo concept mới, **giữ nguyên `id`, điểm tối đa, luật chấm: không cần Publish lại rules.**
+  - *Hứng lì xì* → **Hứng sắc màu** 🎨 (giọt màu +1, giọt cầu vồng +3, vệt mực −2; vẫn 30 giây, tối đa 64).
+  - *Đố vui* → **Đố vui Sắc Xuân** (giữ kho câu hỏi).
+  - *Lật thẻ*: 8 biểu tượng sắc màu/sự kiện, mặt lưng cầu vồng, viền theo sắc.
+  - *Bắn cung*: bia vòng 5 sắc, trời sáng, bóng bay và confetti thay đèn lồng, hoa đào.
+  - Trang mini game và admin dùng màu/font mới.
+- `index.html`: bỏ thẻ `</ul></li></ul>` thừa ở danh sách tags; `minigame.html`: chữ dự phòng "3 trò chơi" → 4.
+
+### Tài liệu
+- README: mục *Thiết bị cũ*, *Ảnh key visual*, *Màu sắc*, *Hứng sắc màu*; cập nhật bảng cấu trúc.
+- **Cần BTC xác nhận**: các số liệu lấy từ Canva là bản đề xuất của agency (ngày giờ, địa điểm, chương trình, dress code); mã màu sắc Thấu Cảm (Canva ghi trùng `#ff3131`, đang tạm dùng tím). Nhạc nền "Xuân ơi xuân đã về" chưa đổi.
+
 ## 2026-10-30
 
 ### Thêm

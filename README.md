@@ -1,8 +1,8 @@
 # tbvevents.github.io
 
-Landing page 3D cho **Year End Party 2026 · Terumo BCT Việt Nam** — chủ đề *Chào Xuân Đinh Mùi 2027*.
+Landing page 3D cho **Year End Party 2026 · Terumo BCT Việt Nam** — concept *TURN UP THE COLORS · Góp Sắc Thành Xuân*.
 
-Cuộn trang để "du xuân" theo hình chữ S qua Hà Nội → Huế → Đà Nẵng → Hội An → TP. HCM, tới sân khấu đêm tiệc.
+Cuộn trang để đi theo con đường cầu vồng qua 4 chương **Bản Sắc → Hoà Sắc → Tỏa Sắc → Sắc Xuân**, tới cổng chào đêm tiệc.
 
 ## Chạy thử
 
@@ -14,6 +14,35 @@ python -m http.server 8000
 ```
 
 GitHub Pages phục vụ trực tiếp từ nhánh `main` (file `.nojekyll` đã có).
+
+## Thiết bị cũ / cấu hình yếu
+
+Một đoạn script nhỏ trong `<head>` của `index.html` chia máy thành 3 mức (gắn class lên `<html>`):
+
+| Mức | Khi nào | Hiển thị |
+| --- | --- | --- |
+| `tier-full` | Máy bình thường | 3D đầy đủ + bloom |
+| `tier-low` | Điện thoại ≤ 4 nhân hoặc ≤ 4 GB RAM | 3D rút gọn: không bloom, ít hạt, độ phân giải 1× |
+| `lite` | Trình duyệt không có import map (iOS < 16.4, Chrome < 89), không có WebGL2, RAM ≤ 2 GB, ≤ 2 nhân, hoặc bật *giảm chuyển động* | Không 3D: nền key visual tĩnh (ảnh hoặc CSS), nội dung đầy đủ |
+
+Ngoài ra, nếu 3D đang chạy mà dưới 24 FPS liên tục, trang tự tắt bloom và hạ độ phân giải. Nếu tải 3D lỗi, trang tự chuyển sang nền tĩnh.
+Thử nhanh: `?lite` ép bản không 3D, `?3d` ép bật 3D.
+
+## Ảnh key visual
+
+Canva khoá xuất ảnh nên BTC tự xuất rồi đặt vào `assets/img/` (thư mục chưa có, tạo mới):
+
+| File | Dùng cho | Gợi ý |
+| --- | --- | --- |
+| `assets/img/kv.jpg` | Nền tĩnh ở bản `lite` | Ảnh KV ngang ~1920×1080, JPG < 400 KB |
+| `assets/img/kv-title.png` | Logo chữ "Turn Up The Colors" ở hero | PNG nền trong suốt, rộng ~1200 px |
+
+Chưa có file thì trang tự dùng chữ gradient cầu vồng và nền vẽ bằng CSS, không báo lỗi.
+
+## Màu sắc
+
+Bảng màu 5 sắc nằm ở hai chỗ, **phải giữ khớp nhau**: biến `--c-*` trong [`assets/css/style.css`](assets/css/style.css) (giao diện) và [`assets/js/world/palette.js`](assets/js/world/palette.js) (3D, canvas mini game, pháo hoa).
+Sắc thứ 5 *Thấu Cảm* đang tạm dùng tím `#9b4dff` vì Canva ghi trùng mã `#ff3131` với *Tiên Phong*; chờ BTC xác nhận.
 
 ## Sửa nội dung
 
@@ -40,17 +69,19 @@ Trong HTML dùng `data-i18n="khoá"` (văn bản), `data-i18n-html` (có thẻ `
 | `index.html` | Các section nội dung (mỗi `data-step` = một điểm dừng camera) |
 | `assets/css/style.css` | Giao diện thẻ, typography, responsive |
 | `assets/js/i18n.js`, `i18n-strings.js` | Chuyển ngôn ngữ VI/EN, kho chuỗi dịch |
-| `assets/js/main.js` | Renderer, bloom, camera chạy theo scroll (GSAP ScrollTrigger), pháo hoa tự động/nhấp chuột |
-| `assets/js/world/cities.js` | Mô hình low-poly: Tháp Rùa, Ngọ Môn, Cầu Rồng, Chùa Cầu, Landmark 81, Bitexco, Bến Thành, sân khấu |
-| `assets/js/world/characters.js` | Linh vật Dê vàng, em bé áo dài, ông đồ, múa lân, đèn lồng |
-| `assets/js/world/decor.js` | Bầu trời, cây đào/mai, cánh hoa rơi, đèn trời, bánh chưng, dây pháo |
-| `assets/js/world/fireworks.js` | Hệ hạt pháo hoa |
+| `assets/js/main.js` | Điền nội dung, menu, đếm ngược, GSAP; tải `scene.js` động (lỗi thì chuyển nền tĩnh) |
+| `assets/js/scene.js` | Renderer, bloom, camera chạy theo scroll (mảng `STOPS`), pháo hoa, tự hạ cấu hình khi FPS thấp |
+| `assets/js/world/palette.js` | Bảng màu dùng chung cho 3D và canvas |
+| `assets/js/world/chapters.js` | Cảnh 3D: hero, 4 chương (bục 5 sắc, khối chữ TERUMO, sân khấu LED, robot vân tay), cổng chào |
+| `assets/js/world/characters.js` | Nhân vật nhỏ nhiều màu, robot vân tay, cúp |
+| `assets/js/world/decor.js` | Bầu trời ban ngày, tia cầu vồng, đảo nền, vân tay, cổng cầu vồng, cây nhiều màu, confetti, bóng bay |
+| `assets/js/world/fireworks.js` | Hệ hạt pháo hoa 5 sắc (hiện rõ cả trên nền trời sáng) |
 | `assets/js/firebase.js`, `leaderboard.js` | Kết nối Firestore, Top 10 realtime trên landing page |
-| `minigame.html`, `assets/js/minigame/` | Trang mini game: đăng nhập, nhận MSNV, 3 game |
+| `minigame.html`, `assets/js/minigame/` | Trang mini game: đăng nhập, nhận MSNV, 4 game |
 | `admin.html`, `assets/js/admin.js` | Nạp / sửa / xoá nhân viên, gỡ liên kết, loại kết quả, xuất CSV |
 | `firestore.rules` | Luật bảo mật & chống gian lận (dán vào Firebase Console) |
 
-Thêm điểm dừng mới: thêm một `<section data-step>` trong HTML và một phần tử tương ứng trong mảng `STOPS` ở `main.js`.
+Thêm điểm dừng mới: thêm một `<section data-step>` trong HTML, một phần tử tương ứng trong mảng `STOPS` ở `scene.js` và một nút trong `.journey-nav`.
 
 Thư viện (CDN, phiên bản cố định): three.js 0.170.0, GSAP 3.13.0, @splinetool/viewer 2.0.64 (chỉ tải khi có `splineScene`).
 
@@ -59,7 +90,7 @@ Thêm `?debug` vào URL để truy cập scene qua `window.__yep` trong DevTools
 ## Mini game & bảng xếp hạng (Firebase miễn phí)
 
 Nhân viên đăng nhập Gmail ở `minigame.html`, nhập MSNV (phải có trong danh sách nhân viên), rồi chơi 4 game:
-Hứng lì xì, Đố vui Tết ba miền, Lật thẻ ghép đôi, Bắn cung. Mỗi game giữ lượt cao nhất; tổng 4 game quyết định Top 10,
+Hứng sắc màu, Đố vui Sắc Xuân, Lật thẻ ghép đôi, Bắn cung. Mỗi game giữ lượt cao nhất; tổng 4 game quyết định Top 10,
 hiển thị realtime ở section "Mini game" của landing page. `admin.html` dành cho BTC.
 
 Dùng Firebase gói **Spark** (miễn phí, không cần thẻ): Authentication (Google) + Cloud Firestore.
@@ -95,6 +126,11 @@ nằm trong [`firestore.rules`](firestore.rules).
 ### Đổi thời gian / trần điểm / số lượt
 
 Sửa `GAMES` trong `config.js` **và** các hàm `gameOpen()`, `maxScore()`, `minSeconds()`, `quizDailyPlays()` trong `firestore.rules` (publish lại rules).
+
+### Hứng sắc màu
+
+- 30 giây, kéo thùng sơn để hứng: giọt màu +1, giọt cầu vồng +3, vệt mực xám −2. Tối đa 64 điểm (như game Hứng lì xì cũ).
+- `id` trong code và Firestore vẫn là `lixi` để giữ điểm cũ và không phải sửa rules. Code: [`assets/js/minigame/lixi.js`](assets/js/minigame/lixi.js).
 
 ### Bắn cung
 
