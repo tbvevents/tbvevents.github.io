@@ -1,13 +1,13 @@
-// Lật thẻ ghép đôi: 8 cặp biểu tượng Tết trong 90 giây.
+// Lật thẻ ghép đôi: 8 cặp biểu tượng sắc màu trong 90 giây.
 // Hoàn thành: 100 − 2 điểm mỗi lượt lật thừa (quá 12 lượt) − 1 điểm mỗi giây quá 30 giây, tối thiểu 20.
 // Hết giờ chưa xong: 4 điểm mỗi cặp đã ghép.
 import * as sfx from './sounds.js';
 import { t, getLang } from '../i18n.js';
 
-// [biểu tượng, tên tiếng Việt, tên tiếng Anh] — tên dùng cho trình đọc màn hình
+// [biểu tượng, tên tiếng Việt, tên tiếng Anh, màu viền thẻ] — tên dùng cho trình đọc màn hình
 const SYMBOLS = [
-  ['🌸', 'Hoa đào', 'Peach blossom'], ['🌼', 'Hoa mai', 'Apricot blossom'], ['🧧', 'Lì xì', 'Lucky money'], ['🏮', 'Đèn lồng', 'Lantern'],
-  ['🐐', 'Dê vàng', 'Golden goat'], ['🎆', 'Pháo hoa', 'Fireworks'], ['🐉', 'Rồng', 'Dragon'], ['🍊', 'Quả quýt', 'Tangerine'],
+  ['🎨', 'Bảng màu', 'Paint palette', '#ff3131'], ['🌈', 'Cầu vồng', 'Rainbow', '#ff8a1f'], ['🎤', 'Micro', 'Microphone', '#ffd447'], ['🏆', 'Cúp vinh danh', 'Trophy', '#2eb34a'],
+  ['🎆', 'Pháo hoa', 'Fireworks', '#1e88e5'], ['💡', 'Ý tưởng', 'Idea', '#9b4dff'], ['🤝', 'Gắn kết', 'Teamwork', '#ff3d9a'], ['🎉', 'Bùng nổ', 'Party popper', '#22d3ee'],
 ];
 const labelOf = (sym) => (getLang() === 'en' ? sym[2] : sym[1]);
 const LIMIT = 90;
@@ -23,10 +23,10 @@ export function play(stage, hud, signal) {
 
     const grid = document.createElement('div');
     grid.className = 'memory';
-    grid.innerHTML = deck.map(([icon], i) => `
+    grid.innerHTML = deck.map(([icon, , , color], i) => `
       <button type="button" class="mem-card" data-i="${i}" aria-label="${t('mem.down', { i: i + 1 })}">
         <span class="mem-face mem-back" aria-hidden="true"></span>
-        <span class="mem-face mem-front" aria-hidden="true">${icon}</span>
+        <span class="mem-face mem-front" aria-hidden="true" style="--sw:${color}">${icon}</span>
       </button>`).join('');
     stage.appendChild(grid);
     const cards = [...grid.querySelectorAll('.mem-card')];

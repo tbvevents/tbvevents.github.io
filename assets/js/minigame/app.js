@@ -3,6 +3,7 @@ import { GAMES } from '../config.js';
 import { L, t, tn, onLangChange } from '../i18n.js';
 import { isConfigured } from '../firebase.js';
 import * as sfx from './sounds.js';
+import { PARTY } from '../world/palette.js';
 
 const $ = (s) => document.querySelector(s);
 const screens = ['config', 'login', 'claim', 'lobby', 'play', 'result'];
@@ -363,7 +364,7 @@ async function start() {
     sfx.record();
     const box = $('#confetti');
     box.innerHTML = Array.from({ length: 40 }, () => {
-      const c = ['#ffcf4a', '#c8102e', '#ff8fb8', '#fff6e6'][Math.floor(Math.random() * 4)];
+      const c = PARTY[Math.floor(Math.random() * PARTY.length)];
       return `<i style="left:${Math.random() * 100}%;background:${c};animation-delay:${Math.random() * 0.6}s;animation-duration:${1.6 + Math.random()}s"></i>`;
     }).join('');
     setTimeout(() => { box.innerHTML = ''; }, 3200);

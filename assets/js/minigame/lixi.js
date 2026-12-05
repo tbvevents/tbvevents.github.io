@@ -1,14 +1,16 @@
-// Hứng lì xì: 30 giây, kéo giỏ hứng bao lì xì rơi, né pháo.
-// Số vật rơi cố định (40 bao đỏ +1, 8 bao vàng +3, 14 quả pháo −2) nên điểm tối đa đúng bằng 64,
+// Hứng sắc màu (id 'lixi' giữ nguyên vì là tên trường điểm trong Firestore):
+// 30 giây, kéo thùng sơn hứng giọt màu rơi, né vệt mực xám.
+// Số vật rơi cố định (40 giọt màu +1, 8 giọt cầu vồng +3, 14 vệt mực −2) nên điểm tối đa đúng bằng 64,
 // khớp với trần điểm trong firestore.rules.
 import * as sfx from './sounds.js';
 import { t } from '../i18n.js';
+import { FIVE, RAINBOW, INK } from '../world/palette.js';
 
 const DURATION = 30;
 const KINDS = {
-  red: { count: 40, points: 1 },
-  gold: { count: 8, points: 3 },
-  bomb: { count: 14, points: -2 },
+  drop: { count: 40, points: 1 },
+  rainbow: { count: 8, points: 3 },
+  ink: { count: 14, points: -2 },
 };
 
 export function play(stage, hud, signal) {
@@ -34,7 +36,7 @@ export function play(stage, hud, signal) {
     // lịch rơi: rải ngẫu nhiên trong 0.4s..27.4s để vật cuối kịp chạm đáy trước khi hết giờ
     const items = [];
     for (const [kind, { count }] of Object.entries(KINDS)) {
-      for (let i = 0; i < count; i++) items.push({ kind, at: 0.4 + Math.random() * 27, x: Math.random(), y: -1, live: false, done: false });
+      for (let i = 0; i < count; i++) items.push({ kind, at: 0.4 + Math.random() * 27, x: Math.random(), y: -1, live: false, done: false, color: FIVE[Math.floor(Math.random() * FIVE.length)] });
     }
     items.sort((a, b) => a.at - b.at);
 
@@ -44,6 +46,7 @@ export function play(stage, hud, signal) {
     let score = 0;
     let shake = 0;
     let lastSec = DURATION;
+    let paint = FIVE[0]; // màu sơn trong thùng = màu giọt vừa hứng
 
     const toX = (clientX) => {
       const r = canvas.getBoundingClientRect();
@@ -115,8 +118,9 @@ export function play(stage, hud, signal) {
           hud.score(score);
           floats.push({ x: it.px, y: by - 30, text: p > 0 ? `+${p}` : `${p}`, bad: p < 0, life: 1 });
           if (p < 0) shake = 0.35;
-          if (it.kind === 'bomb') sfx.bomb();
-          else if (it.kind === 'gold') sfx.goldCoin();
+          else paint = it.kind === 'rainbow' ? RAINBOW[Math.floor(Math.random() * RAINBOW.length)] : it.color;
+          if (it.kind === 'ink') sfx.bomb();
+          else if (it.kind === 'rainbow') sfx.goldCoin();
           else sfx.coin();
         } else if (it.y > h) {
           it.done = true;
@@ -137,17 +141,17 @@ export function play(stage, hud, signal) {
       }
       for (const it of items) {
         if (!it.live || it.done) continue;
-        if (it.kind === 'bomb') drawBomb(it.px, it.y, size, t);
-        else drawEnvelope(it.px, it.y, size, it.kind === 'gold');
+        if (it.kind === 'ink') drawInk(it.px, it.y, size, t);
+        else drawDrop(it.px, it.y, size, it.kind === 'rainbow' ? null : it.color, t);
       }
-      drawBasket(bx, by, bw);
+      drawBucket(bx, by, bw);
       for (const f of floats) {
         if (f.life <= 0) continue;
         f.life -= 1 / 50;
         f.y -= 0.8;
         ctx.globalAlpha = Math.max(0, f.life);
-        ctx.fillStyle = f.bad ? '#ff6b6b' : '#ffe7a3';
-        ctx.font = '800 22px "Be Vietnam Pro", sans-serif';
+        ctx.fillStyle = f.bad ? '#5b6478' : INK;
+        ctx.font = '900 italic 24px "Montserrat", "Be Vietnam Pro", sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText(f.text, f.x, f.y);
         ctx.globalAlpha = 1;
@@ -155,57 +159,99 @@ export function play(stage, hud, signal) {
       ctx.restore();
     }
 
-    function drawEnvelope(x, y, s, gold) {
-      const ew = s * 0.72, eh = s;
-      ctx.fillStyle = gold ? '#ffcf4a' : '#d0142c';
-      roundRect(x - ew / 2, y, ew, eh, 5);
-      ctx.fill();
-      ctx.fillStyle = gold ? '#e8a400' : '#a50d22';
+    /** Giọt màu hình giọt nước; color = null → giọt cầu vồng lấp lánh (+3). */
+    function drawDrop(x, y, s, color, t) {
+      const r = s * 0.36;
+      const cy = y + s * 0.62;
       ctx.beginPath();
-      ctx.moveTo(x - ew / 2, y);
-      ctx.lineTo(x, y + eh * 0.38);
-      ctx.lineTo(x + ew / 2, y);
+      ctx.moveTo(x, y);
+      ctx.bezierCurveTo(x + r * 0.35, y + s * 0.2, x + r, cy - r * 0.6, x + r, cy);
+      ctx.arc(x, cy, r, 0, Math.PI);
+      ctx.bezierCurveTo(x - r, cy - r * 0.6, x - r * 0.35, y + s * 0.2, x, y);
+      ctx.closePath();
+      if (color) {
+        ctx.fillStyle = color;
+      } else {
+        const g = ctx.createLinearGradient(x - r, y, x + r, y + s);
+        RAINBOW.forEach((c, i) => g.addColorStop(i / (RAINBOW.length - 1), c));
+        ctx.fillStyle = g;
+      }
       ctx.fill();
-      ctx.fillStyle = gold ? '#c8102e' : '#ffcf4a';
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+      // ánh sáng trên giọt
+      ctx.fillStyle = 'rgba(255,255,255,0.75)';
       ctx.beginPath();
-      ctx.arc(x, y + eh * 0.42, s * 0.12, 0, Math.PI * 2);
+      ctx.ellipse(x - r * 0.38, cy - r * 0.3, r * 0.18, r * 0.3, -0.5, 0, Math.PI * 2);
+      ctx.fill();
+      if (!color) {
+        // ngôi sao lấp lánh quanh giọt cầu vồng
+        const k = 0.6 + 0.4 * Math.sin(t * 12 + x);
+        ctx.fillStyle = '#ffffff';
+        star(x + r * 1.1, y + s * 0.2, 5 * k);
+        star(x - r * 1.2, cy + r * 0.5, 4 * k);
+      }
+    }
+
+    function star(x, y, r) {
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        const rr = i % 2 ? r * 0.35 : r;
+        ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+      }
+      ctx.closePath();
       ctx.fill();
     }
 
-    function drawBomb(x, y, s, t) {
-      const bw = s * 0.42, bh = s * 0.85;
-      ctx.fillStyle = '#8f1020';
-      roundRect(x - bw / 2, y + s * 0.15, bw, bh, 4);
+    /** Vệt mực xám nhoè, có mặt cau có để dễ nhận ra là thứ phải né (−2). */
+    function drawInk(x, y, s, t) {
+      const cx = x, cy = y + s * 0.5, r = s * 0.42;
+      ctx.fillStyle = '#4b5263';
+      ctx.beginPath();
+      for (let i = 0; i <= 16; i++) {
+        const a = (i / 16) * Math.PI * 2;
+        const rr = r * (i % 2 ? 0.78 : 1) * (1 + 0.06 * Math.sin(t * 8 + i));
+        ctx.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr);
+      }
+      ctx.closePath();
       ctx.fill();
-      ctx.fillStyle = '#ffcf4a';
-      ctx.fillRect(x - bw / 2, y + s * 0.3, bw, 3);
-      ctx.fillRect(x - bw / 2, y + s * 0.82, bw, 3);
-      ctx.strokeStyle = '#3a2a1a';
+      ctx.fillStyle = '#ffffff';
+      for (const sx of [-1, 1]) {
+        ctx.beginPath();
+        ctx.arc(cx + sx * r * 0.32, cy - r * 0.1, r * 0.16, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(x, y + s * 0.15);
-      ctx.quadraticCurveTo(x + 6, y + 4, x + 3, y);
+      ctx.arc(cx, cy + r * 0.45, r * 0.25, Math.PI * 1.15, Math.PI * 1.85);
       ctx.stroke();
-      ctx.fillStyle = Math.sin(t * 40) > 0 ? '#fff3a0' : '#ff8a3c';
-      ctx.beginPath();
-      ctx.arc(x + 3, y, 3.5, 0, Math.PI * 2);
-      ctx.fill();
     }
 
-    function drawBasket(x, y, bw) {
-      const grad = ctx.createLinearGradient(0, y - 14, 0, y + 22);
-      grad.addColorStop(0, '#ffe69a');
-      grad.addColorStop(1, '#e09000');
-      ctx.fillStyle = grad;
+    /** Thùng sơn trắng, viền cầu vồng; lớp sơn bên trong đổi theo giọt vừa hứng. */
+    function drawBucket(x, y, bw) {
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.5;
       ctx.beginPath();
       ctx.moveTo(x - bw / 2, y - 12);
       ctx.lineTo(x + bw / 2, y - 12);
-      ctx.lineTo(x + bw / 2 - 12, y + 20);
-      ctx.lineTo(x - bw / 2 + 12, y + 20);
+      ctx.lineTo(x + bw / 2 - 12, y + 22);
+      ctx.lineTo(x - bw / 2 + 12, y + 22);
       ctx.closePath();
       ctx.fill();
-      ctx.fillStyle = '#c8102e';
-      ctx.fillRect(x - bw / 2 + 6, y - 2, bw - 12, 5);
+      ctx.stroke();
+      ctx.fillStyle = paint;
+      ctx.beginPath();
+      ctx.ellipse(x, y - 12, bw / 2 - 2, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      const band = (bw - 24) / RAINBOW.length;
+      RAINBOW.forEach((c, i) => {
+        ctx.fillStyle = c;
+        ctx.fillRect(x - bw / 2 + 10 + i * band, y + 2, band + 0.5, 6);
+      });
     }
 
     function roundRect(x, y, rw, rh, r) {

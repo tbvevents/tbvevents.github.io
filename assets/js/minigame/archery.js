@@ -8,6 +8,7 @@
 // (parallax). Mọi chuyển động tính theo dt nên mượt ở mọi tần số màn hình.
 import * as sfx from './sounds.js';
 import { t, getLang } from '../i18n.js';
+import { PARTY } from '../world/palette.js';
 
 const ARROWS = 5;
 const SHOT_SECONDS = 10;
@@ -19,7 +20,8 @@ const MAX_WIND = 5;
 const AIM_SENS = 4; // ngón tay đi 4 bán kính bia thì tâm ngắm đi 1 bán kính bia
 const GROUND = 1.65; // mặt đất nằm dưới tâm bia bao nhiêu bán kính bia
 // màu 10 vòng từ ngoài vào trong: trắng, đen, xanh, đỏ, vàng (mỗi màu 2 vòng)
-const RING_COLORS = ['#f4efe6', '#f4efe6', '#2b2f3a', '#2b2f3a', '#2f8fe0', '#2f8fe0', '#e8333a', '#e8333a', '#ffcf3a', '#ffcf3a'];
+// các vòng bia theo 5 sắc của concept (ngoài → trong: Thấu Cảm, Kiến Tạo, Hòa Hợp, Tiên Phong, Lạc Quan)
+const RING_COLORS = ['#9b4dff', '#9b4dff', '#1e88e5', '#1e88e5', '#2eb34a', '#2eb34a', '#ff3131', '#ff3131', '#ffd447', '#ffd447'];
 const INK = '#1d1d1f';
 
 // số giả ngẫu nhiên cố định để cảnh giống nhau mọi lần chơi
@@ -53,10 +55,10 @@ const SCENERY = (() => {
 })();
 const HEDGE_Z = 3.6;
 const MOUNTAINS = [
-  { x: -0.08, wd: 0.78, ht: 0.95, c: '#ace5ec' },
-  { x: 0.48, wd: 0.66, ht: 0.8, c: '#ace5ec' },
-  { x: 0.16, wd: 0.5, ht: 0.62, c: '#93d9e3' },
-  { x: 0.66, wd: 0.5, ht: 0.55, c: '#93d9e3' },
+  { x: -0.08, wd: 0.78, ht: 0.95, c: '#b9e0ff' },
+  { x: 0.48, wd: 0.66, ht: 0.8, c: '#b9e0ff' },
+  { x: 0.16, wd: 0.5, ht: 0.62, c: '#9fd0ff' },
+  { x: 0.66, wd: 0.5, ht: 0.55, c: '#9fd0ff' },
 ];
 const CLOUDS = [
   { x: 0.12, y: 0.16, s: 1 }, { x: 0.58, y: 0.08, s: 0.8 }, { x: 0.86, y: 0.26, s: 1.1 }, { x: 0.36, y: 0.3, s: 0.65 },
@@ -91,8 +93,8 @@ export function play(stage, hud, signal) {
       // giá bia (cao 2.6 bán kính) phóng to vẫn nằm dưới huy hiệu gió
       camHit = 1 - 1 / Math.max(2.5, Math.min(w * 0.36, h * 0.24) / R0);
       sky = ctx.createLinearGradient(0, 0, 0, F.y);
-      sky.addColorStop(0, '#bfeef4');
-      sky.addColorStop(1, '#e9fcfb');
+      sky.addColorStop(0, '#5cb8ff');
+      sky.addColorStop(1, '#e9f6ff');
     };
     resize();
     const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(resize) : null;
@@ -299,7 +301,7 @@ export function play(stage, hud, signal) {
       stateAt = now;
     }
 
-    // cánh hoa đào bay theo gió (trang trí + gợi ý hướng gió)
+    // confetti bay theo gió (trang trí + gợi ý hướng gió)
     const petals = reduceMotion ? [] : Array.from({ length: 16 }, (_, i) => ({ x: rnd(i + 300), y: rnd(i + 400), r: 0.6 + rnd(i + 500) * 0.6, ph: rnd(i + 600) * 6 }));
     let cloudDx = 0;
 
@@ -507,16 +509,17 @@ export function play(stage, hud, signal) {
       ctx.fillRect(x, yb - trunkH * 0.62, S * 0.3, S * 0.07);
       ctx.fillRect(x + S * 0.23, yb - trunkH * 0.95, S * 0.07, trunkH * 0.38);
       // tán
-      ctx.fillStyle = blossom ? '#f08cb6' : '#2fb24a';
+      ctx.fillStyle = blossom ? '#ff8a1f' : '#2fb24a';
       rr(x - S / 2, top, S, canH, S * 0.12);
       ctx.fill();
-      ctx.fillStyle = blossom ? '#ffc4dc' : '#6fd04c';
+      ctx.fillStyle = blossom ? '#ffd447' : '#6fd04c';
       rr(x - S * 0.38, top + canH * 0.14, S * 0.22, canH * 0.18, S * 0.05);
       ctx.fill();
       rr(x + S * 0.02, top + canH * 0.1, S * 0.32, canH * 0.28, S * 0.06);
       ctx.fill();
       if (o.lanterns) {
-        for (const [dx, len] of [[-0.3, 0.12], [0.3, 0.2]]) {
+        // bóng bay sắc màu buộc dưới tán cây
+        [[-0.3, 0.12], [0.3, 0.2]].forEach(([dx, len], k) => {
           const lx = x + S * dx, ly = top + canH + S * len;
           ctx.strokeStyle = INK;
           ctx.lineWidth = Math.max(1, S * 0.01);
@@ -524,14 +527,15 @@ export function play(stage, hud, signal) {
           ctx.moveTo(lx, top + canH);
           ctx.lineTo(lx, ly - S * 0.07);
           ctx.stroke();
-          ctx.fillStyle = '#e8202e';
+          ctx.fillStyle = PARTY[(Math.round(o.X * 3) + k * 3 + 16) % PARTY.length];
           ctx.beginPath();
           ctx.ellipse(lx, ly, S * 0.065, S * 0.08, 0, 0, Math.PI * 2);
           ctx.fill();
-          ctx.fillStyle = '#ffcf3a';
-          ctx.fillRect(lx - S * 0.035, ly - S * 0.09, S * 0.07, S * 0.025);
-          ctx.fillRect(lx - S * 0.035, ly + S * 0.068, S * 0.07, S * 0.025);
-        }
+          ctx.fillStyle = 'rgba(255,255,255,0.55)';
+          ctx.beginPath();
+          ctx.ellipse(lx - S * 0.022, ly - S * 0.03, S * 0.016, S * 0.025, -0.5, 0, Math.PI * 2);
+          ctx.fill();
+        });
       }
     }
 
@@ -588,7 +592,7 @@ export function play(stage, hud, signal) {
         ctx.fill();
         if (i) {
           ctx.lineWidth = Math.max(0.6, s * 0.012);
-          ctx.strokeStyle = i === 2 || i === 3 ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.3)';
+          ctx.strokeStyle = i < 8 ? 'rgba(255,255,255,0.45)' : 'rgba(0,0,0,0.3)';
           ctx.stroke();
         }
       }
@@ -687,10 +691,10 @@ export function play(stage, hud, signal) {
 
     function drawPetals(dt) {
       if (!petals.length) return;
-      ctx.fillStyle = '#ffb3cf';
       // bay theo véc-tơ gió (mọi hướng), thêm chút rơi và chao
       const wx = Math.cos(wind.a) * wind.s, wy = Math.sin(wind.a) * wind.s;
-      for (const p of petals) {
+      petals.forEach((p, i) => {
+        ctx.fillStyle = PARTY[i % PARTY.length];
         p.ph += dt * 2;
         p.x += (wx * 0.04 + Math.sin(p.ph) * 0.012) * dt;
         p.y += (0.02 + wy * 0.03 + Math.cos(p.ph * 0.7) * 0.01) * dt;
@@ -700,7 +704,7 @@ export function play(stage, hud, signal) {
         ctx.beginPath();
         ctx.ellipse(x, y, m * 0.009 * p.r, m * 0.005 * p.r, p.ph, 0, Math.PI * 2);
         ctx.fill();
-      }
+      });
     }
 
     function drawCrosshair(x, y, r) {
