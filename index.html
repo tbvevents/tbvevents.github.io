@@ -4,16 +4,28 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <script>try{var q=new URLSearchParams(location.search).get('lang'),l=(q==='en'||q==='vi')?q:localStorage.getItem('yep2026.lang');if(l==='en'||l==='vi'){document.documentElement.lang=l;document.documentElement.dataset.lang=l}}catch(e){}</script>
-  <title data-i18n="meta.title">Year End Party 2026 · Terumo BCT Việt Nam</title>
-  <meta name="description" data-i18n-attr="content:meta.desc" content="Year End Party 2026 của Terumo BCT Việt Nam — Chào Xuân Đinh Mùi 2027. Du xuân qua Hà Nội, Huế, Đà Nẵng, Hội An và TP. Hồ Chí Minh." />
-  <meta property="og:title" data-i18n-attr="content:meta.title" content="Year End Party 2026 · Terumo BCT Việt Nam" />
-  <meta property="og:description" data-i18n-attr="content:meta.ogDesc" content="Chào Xuân Đinh Mùi 2027 — Tết ba miền về chung một nhà." />
-  <meta name="theme-color" content="#5a0f2a" />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='34' r='22' fill='%23e8202e'/%3E%3Crect x='22' y='8' width='20' height='6' rx='2' fill='%23ffcf4a'/%3E%3Crect x='22' y='54' width='20' height='6' rx='2' fill='%23ffcf4a'/%3E%3C/svg%3E" />
+  <!-- Chọn mức hiển thị trước khi tải gì khác (xem README › "Máy cũ"):
+       lite = không 3D, nền tĩnh · tier-low = 3D rút gọn · tier-full = 3D đầy đủ. Ép bằng ?lite hoặc ?3d -->
+  <script>(function(){var d=document.documentElement,lite=false,low=false,q='';try{q=location.search}catch(e){}
+  try{if(/[?&]3d\b/.test(q)){}else if(/[?&]lite\b/.test(q)){lite=true}else{
+    var S=window.HTMLScriptElement;if(!(S&&S.supports&&S.supports('importmap')))lite=true;
+    if(!lite){var c=document.createElement('canvas'),gl=c.getContext('webgl2');if(!gl)lite=true;else{var x=gl.getExtension('WEBGL_lose_context');x&&x.loseContext()}}
+    var mem=navigator.deviceMemory,cores=navigator.hardwareConcurrency||4,mob=window.matchMedia&&matchMedia('(max-width: 820px)').matches;
+    if(mem&&mem<=2)lite=true;if(cores<=2)lite=true;
+    if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)lite=true;
+    if(mob&&(cores<=4||(mem&&mem<=4)))low=true;
+  }}catch(e){lite=true}
+  d.className+=(lite?' lite':low?' tier-low':' tier-full');})();</script>
+  <title data-i18n="meta.title">Turn Up The Colors · Year End Party 2026 · Terumo BCT Việt Nam</title>
+  <meta name="description" data-i18n-attr="content:meta.desc" content="Year End Party 2026 của Terumo BCT Việt Nam — TURN UP THE COLORS · Góp Sắc Thành Xuân. Một đêm gala ngoài trời, nơi 1.400 thành viên cùng bật sắc." />
+  <meta property="og:title" data-i18n-attr="content:meta.title" content="Turn Up The Colors · Year End Party 2026 · Terumo BCT Việt Nam" />
+  <meta property="og:description" data-i18n-attr="content:meta.ogDesc" content="TURN UP THE COLORS · Góp Sắc Thành Xuân — mỗi người một sắc màu, cùng nhau bùng nổ." />
+  <meta name="theme-color" content="#4fc3f7" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke-width='5' stroke-linecap='round'%3E%3Cpath d='M12 40a20 20 0 0 1 40 0' stroke='%23ff3131'/%3E%3Cpath d='M18 42a14 14 0 0 1 28 0' stroke='%23ffd447'/%3E%3Cpath d='M24 44a8 8 0 0 1 16 0' stroke='%232eb34a'/%3E%3Cpath d='M6 38a26 26 0 0 1 52 0' stroke='%231e88e5'/%3E%3C/g%3E%3C/svg%3E" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;600;800&family=Playfair+Display:ital,wght@0,600;0,700;0,900;1,600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;600;700;800&family=Montserrat:ital,wght@0,800;0,900;1,800;1,900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="assets/css/style.css" />
 
   <script type="importmap">
@@ -32,132 +44,138 @@
 </head>
 <body>
   <div id="loader" aria-hidden="true">
-    <div class="loader-lantern"></div>
-    <p data-i18n="loader">Đang treo đèn lồng, chuẩn bị pháo hoa…</p>
+    <div class="loader-orb"></div>
+    <p data-i18n="loader">Đang pha màu, chuẩn bị bùng nổ…</p>
   </div>
 
   <canvas id="webgl" aria-hidden="true"></canvas>
+  <!-- Nền tĩnh cho máy không chạy 3D. Ảnh KV: assets/img/kv.jpg (không có thì dùng tia màu + vân tay vẽ sẵn) -->
+  <div class="kv-bg" aria-hidden="true">
+    <div class="kv-rays"></div>
+    <svg class="kv-print" viewBox="0 0 200 240" fill="none" stroke-width="7" stroke-linecap="round">
+      <path d="M100 120m-10 0a10 12 0 1 1 20 0" stroke="#ff3131"/>
+      <path d="M78 128a22 26 0 1 1 44 -8" stroke="#ff8a1f"/>
+      <path d="M66 140a34 40 0 1 1 68 -20v18" stroke="#ffd447"/>
+      <path d="M56 160a46 54 0 1 1 90 -40" stroke="#2eb34a"/>
+      <path d="M44 170a58 68 0 1 1 112 -50v26" stroke="#1e88e5"/>
+      <path d="M36 190a70 82 0 1 1 128 -70" stroke="#9b4dff"/>
+      <path d="M26 196a80 94 0 0 1 60 -170" stroke="#ff3d9a"/>
+      <path d="M120 28a80 94 0 0 1 58 120" stroke="#22d3ee"/>
+    </svg>
+    <img src="assets/img/kv.jpg" alt="" onload="this.parentNode.classList.add('has-img')" onerror="this.remove()" loading="lazy" />
+  </div>
   <div class="progress"><span class="progress-bar"></span></div>
 
   <header class="topbar">
     <a class="brand" href="#top" data-scroll-to="#top">
       <span class="brand-mark" aria-hidden="true"></span>
-      <span><strong data-bind="company">Terumo BCT Việt Nam</strong><small>YEP 2026</small></span>
+      <span><strong data-bind="company">Terumo BCT Việt Nam</strong><small>TURN UP THE COLORS</small></span>
     </a>
     <a class="btn btn-small" data-rsvp href="#" data-i18n="brand.register">Đăng ký</a>
   </header>
 
   <nav class="journey-nav" aria-label="Hành trình" data-i18n-attr="aria-label:nav.label">
-    <button data-go="0" class="is-active"><span data-i18n="nav.0">Đón Tết</span></button>
-    <button data-go="1"><span data-i18n="nav.1">Hà Nội</span></button>
-    <button data-go="2"><span data-i18n="nav.2">Huế</span></button>
-    <button data-go="3"><span data-i18n="nav.3">Đà Nẵng</span></button>
-    <button data-go="4"><span data-i18n="nav.4">Hội An</span></button>
-    <button data-go="5"><span data-i18n="nav.5">TP. HCM</span></button>
-    <button data-go="6"><span data-i18n="nav.6">Chương trình</span></button>
-    <button data-go="7"><span data-i18n="nav.7">Mini game</span></button>
-    <button data-go="8"><span data-i18n="nav.8">Hẹn gặp</span></button>
+    <button data-go="0" class="is-active"><span data-i18n="nav.0">Turn Up The Colors</span></button>
+    <button data-go="1"><span data-i18n="nav.1">Bản Sắc</span></button>
+    <button data-go="2"><span data-i18n="nav.2">Hoà Sắc</span></button>
+    <button data-go="3"><span data-i18n="nav.3">Tỏa Sắc</span></button>
+    <button data-go="4"><span data-i18n="nav.4">Sắc Xuân</span></button>
+    <button data-go="5"><span data-i18n="nav.5">Chương trình</span></button>
+    <button data-go="6"><span data-i18n="nav.6">Mini game</span></button>
+    <button data-go="7"><span data-i18n="nav.7">Hẹn gặp</span></button>
   </nav>
 
   <main>
     <!-- 0 · HERO -->
     <section class="panel hero" id="top" data-step="0">
       <p class="eyebrow" data-anim><span data-bind="company">Terumo BCT Việt Nam</span> <span data-i18n="hero.invite">trân trọng kính mời</span></p>
+      <!-- Logo chữ "Turn Up The Colors" xuất từ Canva (PNG nền trong): assets/img/kv-title.png. Không có file thì hiện tiêu đề chữ bên dưới. -->
+      <img class="hero-kv" src="assets/img/kv-title.png" alt="Turn Up The Colors" data-anim onerror="this.remove()" />
       <h1 class="hero-title">
-        <span class="line">Year End Party</span>
-        <span class="line line-year">2026</span>
+        <span class="line line-rainbow">Turn Up</span>
+        <span class="line line-small">The</span>
+        <span class="line line-rainbow">Colors</span>
       </h1>
-      <p class="script" data-anim data-bind="theme">Chào Xuân Đinh Mùi 2027</p>
-      <p class="lead" data-anim data-i18n="hero.lead">Khép lại một năm 2026 rực rỡ, cùng nhau du xuân qua năm thành phố — mang Tết ba miền về chung một mái nhà.</p>
+      <p class="script" data-anim data-bind="theme">Góp Sắc Thành Xuân</p>
+      <p class="tagline" data-anim data-i18n="hero.tagline">Year End Party 2026</p>
+      <p class="lead" data-anim data-i18n="hero.lead">Mỗi người mang một màu sắc riêng, một cá tính riêng. Khi tất cả cùng hội tụ, những sắc màu ấy cộng hưởng thành nguồn năng lượng bùng nổ — một đêm gala ngoài trời, nơi 1.400 thành viên cùng bật sắc.</p>
       <ul class="chips" data-anim>
         <li><b data-i18n="chip.time">Thời gian</b><span data-bind="partyDateLabel"></span></li>
         <li><b data-i18n="chip.venue">Địa điểm</b><span data-bind="venue"></span></li>
       </ul>
       <div class="actions" data-anim>
         <a class="btn" data-rsvp href="#" data-i18n="register.full">Đăng ký tham dự</a>
-        <a class="btn btn-ghost" href="#ha-noi" data-scroll-to="#ha-noi" data-i18n="hero.start">Bắt đầu hành trình</a>
+        <a class="btn btn-ghost" href="#ban-sac" data-scroll-to="#ban-sac" data-i18n="hero.start">Bắt đầu hành trình</a>
       </div>
-      <div class="scroll-hint" aria-hidden="true"><span></span><i data-i18n="hero.scroll" style="font-style:normal">Cuộn để du xuân</i></div>
+      <div class="scroll-hint" aria-hidden="true"><span></span><i data-i18n="hero.scroll" style="font-style:normal">Cuộn để bật sắc</i></div>
     </section>
 
-    <!-- 1 · HÀ NỘI -->
-    <section class="panel city align-right" id="ha-noi" data-step="1">
-      <article class="card">
-        <span class="wish" aria-hidden="true" data-i18n="hn.wish">Phúc</span>
-        <p class="kicker" data-anim data-i18n="hn.kicker">01 · Miền Bắc</p>
-        <h2 data-anim data-i18n="hn.title">Hà Nội</h2>
-        <p class="sub" data-anim data-i18n="hn.sub">Thủ đô ngàn năm văn hiến</p>
-        <p data-anim data-i18n="hn.p">Sắc đào Nhật Tân nhuộm hồng phố cổ, Tháp Rùa lung linh giữa Hồ Gươm, cầu Thê Húc đỏ thắm và ông đồ già cho chữ bên hè phố — một cái Tết đậm chất Hà thành.</p>
-        <ul class="tags" data-anim data-i18n-list="hn.tags"><li>Hồ Gươm</li><li>Tháp Rùa</li><li>Cầu Thê Húc</li><li>Hoa đào</li><li>Ông đồ</ul></li></ul>
+    <!-- 1 · BẢN SẮC -->
+    <section class="panel chapter align-right" id="ban-sac" data-step="1">
+      <article class="card" data-tone="red">
+        <span class="wish" aria-hidden="true" data-i18n="ch1.wish">01</span>
+        <p class="kicker" data-anim data-i18n="ch1.kicker">Chương 01</p>
+        <h2 data-anim data-i18n="ch1.title">Bản Sắc</h2>
+        <p class="sub" data-anim data-i18n="ch1.sub">Mỗi người bước vào đêm tiệc với màu của chính mình</p>
+        <p data-anim data-i18n="ch1.p">Một cá tính, một dấu ấn không thể thay thế. Nhận vòng tay phát sáng tại cổng check-in, ghé 5 điểm chạm và chọn sắc màu nói lên con người bạn.</p>
+        <ul class="swatches" data-anim data-i18n-list="ch1.swatches"><li>Tiên Phong</li><li>Lạc Quan</li><li>Hòa Hợp</li><li>Kiến Tạo</li><li>Thấu Cảm</li></ul>
       </article>
     </section>
 
-    <!-- 2 · HUẾ -->
-    <section class="panel city align-left" id="hue" data-step="2">
-      <article class="card">
-        <span class="wish" aria-hidden="true" data-i18n="hue.wish">An</span>
-        <p class="kicker" data-anim data-i18n="hue.kicker">02 · Miền Trung</p>
-        <h2 data-anim data-i18n="hue.title">Huế</h2>
-        <p class="sub" data-anim data-i18n="hue.sub">Cố đô trầm mặc</p>
-        <p data-anim data-i18n="hue.p">Ngọ Môn uy nghi rực rỡ đèn hoa, thuyền rồng lướt trên dòng Hương và tà áo dài tím mộng mơ — xuân về Huế mang nét trang nghiêm của chốn cung đình.</p>
-        <ul class="tags" data-anim data-i18n-list="hue.tags"><li>Ngọ Môn</li><li>Kỳ Đài</li><li>Sông Hương</li><li>Áo dài tím</ul></li></ul>
+    <!-- 2 · HOÀ SẮC -->
+    <section class="panel chapter align-left" id="hoa-sac" data-step="2">
+      <article class="card" data-tone="green">
+        <span class="wish" aria-hidden="true" data-i18n="ch2.wish">02</span>
+        <p class="kicker" data-anim data-i18n="ch2.kicker">Chương 02</p>
+        <h2 data-anim data-i18n="ch2.title">Hoà Sắc</h2>
+        <p class="sub" data-anim data-i18n="ch2.sub">Các sắc màu đứng cạnh nhau, hội tụ thành một nhà</p>
+        <p data-anim data-i18n="ch2.p">Từ màu riêng, mỗi người hòa vào bức tranh chung T-E-R-U-M-O. Opening Show mở màn, cùng nhìn lại hành trình 2026 và lắng nghe thông điệp từ Ban Lãnh đạo.</p>
+        <ul class="tags" data-anim data-i18n-list="ch2.tags"><li>Opening Show</li><li>Lookback 2026</li><li>BOD Speech</li></ul>
       </article>
     </section>
 
-    <!-- 3 · ĐÀ NẴNG -->
-    <section class="panel city align-right" id="da-nang" data-step="3">
-      <article class="card">
-        <span class="wish" aria-hidden="true" data-i18n="dn.wish">Thịnh</span>
-        <p class="kicker" data-anim data-i18n="dn.kicker">03 · Miền Trung</p>
-        <h2 data-anim data-i18n="dn.title">Đà Nẵng</h2>
-        <p class="sub" data-anim data-i18n="dn.sub">Thành phố đáng sống</p>
-        <p data-anim data-i18n="dn.p">Cầu Rồng vươn mình đổi sắc trên sông Hàn và phun lửa chào năm mới — như khí thế bứt phá mà chúng ta mang theo vào 2027.</p>
-        <ul class="tags" data-anim data-i18n-list="dn.tags"><li>Cầu Rồng</li><li>Sông Hàn</li><li>Rồng phun lửa</ul></li></ul>
+    <!-- 3 · TỎA SẮC -->
+    <section class="panel chapter align-right" id="toa-sac" data-step="3">
+      <article class="card" data-tone="yellow">
+        <span class="wish" aria-hidden="true" data-i18n="ch3.wish">03</span>
+        <p class="kicker" data-anim data-i18n="ch3.kicker">Chương 03</p>
+        <h2 data-anim data-i18n="ch3.title">Tỏa Sắc</h2>
+        <p class="sub" data-anim data-i18n="ch3.sub">Có những sắc màu bùng nổ nhờ sự cống hiến xuất sắc</p>
+        <p data-anim data-i18n="ch3.p">Đêm nay là lúc ghi nhận: vinh danh “Sắc Màu Tỏa Sáng”, tri ân những người đã đồng hành, và Key Moment — chạm vân tay để kích hoạt hành trình 2027.</p>
+        <ul class="tags" data-anim data-i18n-list="ch3.tags"><li>Vinh danh</li><li>Tri ân</li><li>Key Moment</li></ul>
       </article>
     </section>
 
-    <!-- 4 · HỘI AN -->
-    <section class="panel city align-left" id="hoi-an" data-step="4">
-      <article class="card">
-        <span class="wish" aria-hidden="true" data-i18n="ha.wish">Lộc</span>
-        <p class="kicker" data-anim data-i18n="ha.kicker">04 · Miền Trung</p>
-        <h2 data-anim data-i18n="ha.title">Hội An</h2>
-        <p class="sub" data-anim data-i18n="ha.sub">Phố cổ đèn lồng</p>
-        <p data-anim data-i18n="ha.p">Chùa Cầu cổ kính, những dãy nhà tường vàng và muôn ngàn đèn lồng sắc màu; hoa đăng thả trôi trên sông Hoài gửi gắm ước nguyện đầu xuân.</p>
-        <ul class="tags" data-anim data-i18n-list="ha.tags"><li>Chùa Cầu</li><li>Đèn lồng</li><li>Hoa đăng</li><li>Phố cổ</ul></li></ul>
+    <!-- 4 · SẮC XUÂN -->
+    <section class="panel chapter align-left" id="sac-xuan" data-step="4">
+      <article class="card" data-tone="purple">
+        <span class="wish" aria-hidden="true" data-i18n="ch4.wish">04</span>
+        <p class="kicker" data-anim data-i18n="ch4.kicker">Chương 04</p>
+        <h2 data-anim data-i18n="ch4.title">Sắc Xuân</h2>
+        <p class="sub" data-anim data-i18n="ch4.sub">Cùng nhau xây một mùa xuân tươi sắc màu</p>
+        <p data-anim data-i18n="ch4.p">Lạc quan, phát triển, chinh phục mục tiêu 2027. Nâng ly, quẩy cùng ca sĩ &amp; DJ, Lucky Draw và video “Bản sắc Terumo 2027” do chính chúng ta kể.</p>
+        <ul class="tags" data-anim data-i18n-list="ch4.tags"><li>Party</li><li>Lucky Draw</li><li>Ca sĩ &amp; DJ</li><li>READY FOR 2027</li></ul>
       </article>
     </section>
 
-    <!-- 5 · TP. HỒ CHÍ MINH -->
-    <section class="panel city align-right" id="tp-hcm" data-step="5">
-      <article class="card">
-        <span class="wish" aria-hidden="true" data-i18n="hcm.wish">Phát</span>
-        <p class="kicker" data-anim data-i18n="hcm.kicker">05 · Miền Nam</p>
-        <h2 data-anim data-i18n="hcm.title">TP. Hồ Chí Minh</h2>
-        <p class="sub" data-anim data-i18n="hcm.sub">Thành phố không ngủ</p>
-        <p data-anim data-i18n="hcm.p">Đường hoa Nguyễn Huệ rộn ràng sắc mai vàng, Landmark 81 và Bitexco bừng sáng, tiếng trống lân giòn giã khắp phố phường.</p>
-        <ul class="tags" data-anim data-i18n-list="hcm.tags"><li>Landmark 81</li><li>Bitexco</li><li>Chợ Bến Thành</li><li>Đường hoa</li><li>Múa lân</ul></li></ul>
-      </article>
-    </section>
-
-    <!-- 6 · CHƯƠNG TRÌNH -->
-    <section class="panel program align-left" id="chuong-trinh" data-step="6">
-      <article class="card agenda">
-        <p class="kicker" data-anim data-i18n="prog.kicker">06 · Đêm tiệc</p>
+    <!-- 5 · CHƯƠNG TRÌNH -->
+    <section class="panel program align-right" id="chuong-trinh" data-step="5">
+      <article class="card agenda" data-tone="blue">
+        <p class="kicker" data-anim data-i18n="prog.kicker">05 · Đêm tiệc</p>
         <h2 data-anim data-i18n="prog.title">Chương trình</h2>
-        <p class="sub" data-anim data-i18n="prog.sub">Một đêm — Tết ba miền hội tụ</p>
+        <p class="sub" data-anim data-i18n="prog.sub">4 chương — một đêm bùng nổ sắc màu</p>
         <ol id="agenda-list" class="timeline"></ol>
         <div id="spline-slot" class="spline-slot" hidden></div>
       </article>
     </section>
 
-    <!-- 7 · MINI GAME -->
-    <section class="panel align-right" id="mini-game" data-step="7">
-      <article class="card leaderboard-card">
+    <!-- 6 · MINI GAME -->
+    <section class="panel align-left" id="mini-game" data-step="6">
+      <article class="card leaderboard-card" data-tone="pink">
         <span class="wish" aria-hidden="true" data-i18n="mgs.wish">Vui</span>
-        <p class="kicker" data-anim data-i18n="mgs.kicker">07 · Mini game</p>
+        <p class="kicker" data-anim data-i18n="mgs.kicker">06 · Mini game</p>
         <h2 data-anim data-i18n="mgs.title">Bảng vàng</h2>
-        <p class="sub" data-anim data-i18n="mgs.sub">Top 10 cao thủ du xuân</p>
+        <p class="sub" data-anim data-i18n="mgs.sub">Top 10 cao thủ sắc màu</p>
         <ol id="top10" class="leaderboard" data-anim aria-live="polite">
           <li class="lb-empty" data-i18n="lb.loading">Đang tải bảng xếp hạng…</li>
         </ol>
@@ -168,10 +186,10 @@
       </article>
     </section>
 
-    <!-- 8 · HẸN GẶP -->
-    <section class="panel rsvp" id="hen-gap" data-step="8">
-      <article class="card rsvp-card">
-        <p class="kicker" data-anim data-i18n="rsvp.kicker">08 · Hẹn gặp bạn</p>
+    <!-- 7 · HẸN GẶP -->
+    <section class="panel rsvp" id="hen-gap" data-step="7">
+      <article class="card rsvp-card" data-tone="red">
+        <p class="kicker" data-anim data-i18n="rsvp.kicker">07 · Hẹn gặp bạn</p>
         <h2 data-anim data-i18n="rsvp.title">Đếm ngược đến đêm tiệc</h2>
         <div class="countdown" data-anim role="timer" aria-live="off">
           <div><b data-cd="d">00</b><span data-i18n="cd.d">Ngày</span></div>
@@ -179,24 +197,23 @@
           <div><b data-cd="m">00</b><span data-i18n="cd.m">Phút</span></div>
           <div><b data-cd="s">00</b><span data-i18n="cd.s">Giây</span></div>
         </div>
-        <p class="tet-note" id="tet-days" data-anim></p>
         <dl class="details" data-anim>
           <div><dt data-i18n="dt.time">Thời gian</dt><dd data-bind="partyDateLabel"></dd></div>
           <div><dt data-i18n="dt.venue">Địa điểm</dt><dd><span data-bind="venue"></span><br /><small data-bind="address"></small></dd></div>
           <div><dt data-i18n="dt.dress">Dress code</dt><dd data-bind="dressCode"></dd></div>
-          <div><dt data-i18n="dt.theme">Chủ đề</dt><dd data-bind="theme"></dd></div>
+          <div><dt data-i18n="dt.theme">Chủ đề</dt><dd>TURN UP THE COLORS · <span data-bind="theme"></span></dd></div>
         </dl>
         <div class="actions" data-anim>
           <a class="btn" data-rsvp href="#" data-i18n="register.full">Đăng ký tham dự</a>
           <a class="btn btn-ghost" id="add-calendar" download="YEP-2026-Terumo-BCT.ics" href="#" data-i18n="btn.calendar">Thêm vào lịch</a>
         </div>
-        <p class="wishline" data-anim data-i18n="rsvp.wishline">An Khang · Thịnh Vượng · Vạn Sự Như Ý</p>
+        <p class="wishline" data-anim data-i18n="rsvp.wishline">Đêm nay bạn sẽ là Sắc nào?</p>
       </article>
     </section>
   </main>
 
   <footer class="footer">
-    <p>© 2026 <span data-bind="company"></span> · Year End Party 2026</p>
+    <p>© 2026 <span data-bind="company"></span> · Year End Party 2026 · #TurnUpTheColors</p>
     <p class="hint" data-i18n="footer.hint">Chạm / nhấp vào bầu trời (nửa trên màn hình) để bắn pháo hoa ✦</p>
   </footer>
 

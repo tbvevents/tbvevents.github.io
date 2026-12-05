@@ -1,6 +1,7 @@
 // Shared helpers for the cartoon (toon-shaded) look of the whole world.
 import * as THREE from 'three';
 import { L, onLangChange } from '../i18n.js';
+import { INK } from './palette.js';
 
 const tones = new Uint8Array([70, 150, 230, 255]);
 export const gradientMap = new THREE.DataTexture(tones, tones.length, 1, THREE.RedFormat);
@@ -33,7 +34,7 @@ export function mesh(geometry, material, { p, r, s } = {}) {
   return m;
 }
 
-const outlineMat = new THREE.MeshBasicMaterial({ color: 0x1b0b14, side: THREE.BackSide });
+const outlineMat = new THREE.MeshBasicMaterial({ color: INK, side: THREE.BackSide });
 /** Inverted-hull outline: gives characters a hand-drawn cartoon edge. */
 export function addOutline(root, thickness = 0.05) {
   const targets = [];
@@ -92,10 +93,10 @@ export function liveTexture(w, h, draw) {
 }
 
 /**
- * Canvas texture with text: used for calligraphy scrolls and signs.
+ * Canvas texture có chữ: dùng cho bảng hiệu, khối chữ.
  * `text` và `font` có thể là chuỗi, { vi, en } hoặc hàm () => chuỗi (chạy lại mỗi lần đổi ngôn ngữ).
  */
-export function textTexture(text, { w = 256, h = 512, bg = '#c8102e', fg = '#ffd76a', font = 'bold 120px "Playfair Display", serif', vertical = true } = {}) {
+export function textTexture(text, { w = 256, h = 512, bg = '#1e88e5', fg = '#ffffff', font = '900 italic 120px "Montserrat", sans-serif', vertical = true } = {}) {
   const pick = (v) => (typeof v === 'function' ? v() : L(v));
   return liveTexture(w, h, (g) => {
     g.fillStyle = bg;
@@ -112,7 +113,7 @@ export function textTexture(text, { w = 256, h = 512, bg = '#c8102e', fg = '#ffd
       const words = str.split(' ');
       words.forEach((word, i) => g.fillText(word, w / 2, (h / (words.length + 1)) * (i + 1)));
     } else {
-      g.fillText(str, w / 2, h / 2);
+      g.fillText(str, w / 2, h / 2, w - 60);
     }
   });
 }

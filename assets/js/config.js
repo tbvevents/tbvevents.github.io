@@ -5,20 +5,20 @@
 export const EVENT = {
   name: 'Year End Party 2026',
   company: { vi: 'Terumo BCT Việt Nam', en: 'Terumo BCT Vietnam' },
-  theme: { vi: 'Chào Xuân Đinh Mùi 2027', en: 'Welcome Spring, Year of the Goat 2027' },
+  // Concept của đêm tiệc (theo bộ KV "TURN UP THE COLORS")
+  theme: { vi: 'Góp Sắc Thành Xuân', en: 'Colors Together, Spring Forever' },
 
-  // TODO: confirm date & time (ISO 8601 with Vietnam timezone)
-  partyDate: '2027-01-15T17:30:00+07:00',
-  partyDateLabel: { vi: 'Thứ Sáu, 15.01.2027 · 17:30', en: 'Friday, 15 Jan 2027 · 17:30' },
+  // Theo đề xuất của agency (bộ Canva) — BTC xác nhận lại trước khi công bố
+  partyDate: '2027-01-15T16:30:00+07:00',
+  partyDateLabel: { vi: 'Thứ Sáu, 15.01.2027 · 16:30 – 20:30', en: 'Friday, 15 Jan 2027 · 4:30 – 8:30 PM' },
 
-  // TODO: confirm venue
-  venue: { vi: 'Công ty Terumo BCT Việt Nam', en: 'Terumo BCT Vietnam Company' },
-  address: { vi: 'Công ty Terumo BCT Việt Nam', en: 'Terumo BCT Vietnam Company' },
+  venue: { vi: 'Sân ngoài trời, nhà máy Terumo BCT Việt Nam', en: 'Outdoor grounds, Terumo BCT Vietnam factory' },
+  address: { vi: 'KCN Long Đức, Long Thành, Đồng Nai', en: 'Long Duc Industrial Park, Long Thanh, Dong Nai' },
 
-  // Mùng 1 Tết Đinh Mùi
-  tetDate: '2027-02-06T00:00:00+07:00',
-
-  dressCode: { vi: 'Áo dài / trang phục truyền thống, điểm nhấn đỏ – vàng', en: 'Áo dài / traditional attire, with red and gold accents' },
+  dressCode: {
+    vi: 'Trang phục sắc màu — tự do chọn màu & phong cách; BTC bình chọn bộ đẹp và độc lạ nhất',
+    en: 'Wear your colors — any color, any style; the organisers will pick the best and most original outfit',
+  },
 
   // TODO: link to the registration form (Microsoft Forms, Google Forms…). Leave '' to hide the button.
   rsvpUrl: '',
@@ -49,27 +49,28 @@ export const GAMES = {
   quizDailyPlays: 3,
   list: [
     {
-      id: 'lixi', icon: '🧧', max: 64,
-      title: { vi: 'Hứng lì xì', en: 'Catch the Lucky Money' },
-      short: { vi: 'Lì xì', en: 'Lucky money' },
+      // id 'lixi' giữ nguyên vì là tên trường điểm trong Firestore
+      id: 'lixi', icon: '🎨', max: 64,
+      title: { vi: 'Hứng sắc màu', en: 'Catch the Colors' },
+      short: { vi: 'Sắc màu', en: 'Colors' },
       rules: {
         vi: [
-          'Kéo/chạm ngón tay (hoặc phím ← →) để di chuyển giỏ.',
-          'Bao lì xì đỏ +1 điểm, bao vàng +3 điểm.',
-          'Né pháo nổ: hứng trúng bị −2 điểm.',
+          'Kéo/chạm ngón tay (hoặc phím ← →) để di chuyển thùng sơn.',
+          'Giọt màu +1 điểm, giọt cầu vồng +3 điểm.',
+          'Né vệt mực xám: hứng trúng bị −2 điểm.',
           'Thời gian 30 giây, tối đa 64 điểm.',
         ],
         en: [
-          'Drag your finger (or use the ← → keys) to move the basket.',
-          'A red envelope is +1 point, a gold one is +3 points.',
-          'Dodge the firecrackers: catching one costs −2 points.',
+          'Drag your finger (or use the ← → keys) to move the paint bucket.',
+          'A color drop is +1 point, a rainbow drop is +3 points.',
+          'Dodge the grey ink blots: catching one costs −2 points.',
           '30 seconds on the clock, 64 points maximum.',
         ],
       },
     },
     {
-      id: 'quiz', icon: '🏮', max: 100,
-      title: { vi: 'Đố vui Tết ba miền', en: 'Tết Quiz across three regions' },
+      id: 'quiz', icon: '💡', max: 100,
+      title: { vi: 'Đố vui Sắc Xuân', en: 'Spring Colors Quiz' },
       short: { vi: 'Đố vui', en: 'Quiz' },
       rules: {
         vi: [
@@ -87,18 +88,18 @@ export const GAMES = {
       },
     },
     {
-      id: 'memory', icon: '🌸', max: 100,
+      id: 'memory', icon: '🌈', max: 100,
       title: { vi: 'Lật thẻ ghép đôi', en: 'Memory Match' },
       short: { vi: 'Lật thẻ', en: 'Memory' },
       rules: {
         vi: [
-          'Lật 2 thẻ mỗi lượt, ghép đủ 8 cặp biểu tượng Tết.',
+          'Lật 2 thẻ mỗi lượt, ghép đủ 8 cặp biểu tượng sắc màu.',
           'Càng ít lượt lật, càng nhanh thì càng nhiều điểm.',
           'Giới hạn 90 giây; hết giờ được 4 điểm mỗi cặp đã ghép.',
           'Tối đa 100 điểm.',
         ],
         en: [
-          'Flip 2 cards per turn and match all 8 pairs of Tết symbols.',
+          'Flip 2 cards per turn and match all 8 pairs of color symbols.',
           'The fewer flips and the faster you are, the more points you earn.',
           '90 seconds limit; when time runs out you get 4 points per matched pair.',
           '100 points maximum.',
@@ -106,7 +107,7 @@ export const GAMES = {
       },
     },
     {
-      id: 'archery', icon: '🏹', max: 50,
+      id: 'archery', icon: '🎯', max: 50,
       title: { vi: 'Bắn cung', en: 'Archery' },
       short: { vi: 'Bắn cung', en: 'Archery' },
       rules: {
@@ -127,41 +128,31 @@ export const GAMES = {
   ],
 };
 
-// TODO: confirm the programme
+// Chương trình theo 4 chương của concept (đề xuất của agency — BTC xác nhận lại).
+// tone: màu của mốc trên timeline (red | yellow | green | blue | purple | pink).
 export const AGENDA = [
   {
-    time: '17:30',
-    title: { vi: 'Đón khách · Check-in', en: 'Welcome · Check-in' },
-    desc: { vi: 'Chụp ảnh tại cổng hoa đào – hoa mai, nhận lì xì may mắn', en: 'Take photos at the peach and apricot blossom gate and receive a lucky red envelope' },
+    time: '16:30', tone: 'blue',
+    chapter: { vi: 'Chương 1 · Bản Sắc', en: 'Chapter 1 · True Colors' },
+    title: { vi: 'Chào đón sắc màu', en: 'Welcome to the colors' },
+    desc: { vi: 'Check-in nhận vòng tay phát sáng, 5 điểm chạm chụp ảnh, hội chợ game welcome', en: 'Check in for your glow bracelet, 5 photo spots and the welcome game fair' },
   },
   {
-    time: '18:30',
-    title: { vi: 'Khai mạc', en: 'Opening' },
-    desc: { vi: 'Múa lân chào xuân & phát biểu của Ban Giám đốc', en: 'A lion dance to welcome spring and remarks from the Board of Directors' },
+    time: '17:30', tone: 'green',
+    chapter: { vi: 'Chương 2 · Hoà Sắc', en: 'Chapter 2 · Colors Unite' },
+    title: { vi: 'Khởi động sắc màu', en: 'Colors on stage' },
+    desc: { vi: 'Opening Show, Lookback 2026 và thông điệp từ Ban Lãnh đạo', en: 'Opening show, Lookback 2026 and a message from the Board of Directors' },
   },
   {
-    time: '19:00',
-    title: { vi: 'Tiệc tất niên', en: 'Year-end banquet' },
-    desc: { vi: 'Ẩm thực ba miền: bánh chưng, bánh tét, mứt Tết…', en: 'Cuisine from all three regions: bánh chưng, bánh tét, Tết candied fruit…' },
+    time: '18:40', tone: 'yellow',
+    chapter: { vi: 'Chương 3 · Tỏa Sắc', en: 'Chapter 3 · Colors Shine' },
+    title: { vi: 'Vinh danh "Sắc Màu Tỏa Sáng"', en: '"Shining Colors" awards' },
+    desc: { vi: 'Tri ân và vinh danh cá nhân xuất sắc, Key Moment "Chạm để kích hoạt 2027"', en: 'Honouring outstanding colleagues and the key moment "Touch to activate 2027"' },
   },
   {
-    time: '19:45',
-    title: { vi: 'Văn nghệ các phòng ban', en: 'Department performances' },
-    desc: { vi: 'Những tiết mục đặc sắc từ đồng nghiệp', en: 'Outstanding acts from your colleagues' },
-  },
-  {
-    time: '20:30',
-    title: { vi: 'Vinh danh 2026', en: '2026 Awards' },
-    desc: { vi: 'Tri ân những cá nhân & tập thể xuất sắc', en: 'Honouring outstanding individuals and teams' },
-  },
-  {
-    time: '21:00',
-    title: { vi: 'Bốc thăm may mắn', en: 'Lucky draw' },
-    desc: { vi: 'Hàng loạt giải thưởng hấp dẫn đón năm mới', en: 'Plenty of attractive prizes to welcome the new year' },
-  },
-  {
-    time: '21:45',
-    title: { vi: 'Countdown & bế mạc', en: 'Countdown & closing' },
-    desc: { vi: 'Cùng nhau đếm ngược, bắn pháo hoa chào 2027', en: 'Count down together and watch the fireworks welcome 2027' },
+    time: '19:35', tone: 'red',
+    chapter: { vi: 'Chương 4 · Sắc Xuân', en: 'Chapter 4 · Colors of Spring' },
+    title: { vi: 'Bùng nổ sắc màu', en: 'Colors explode' },
+    desc: { vi: 'Nâng ly, ca sĩ & DJ, Lucky Draw và video "Bản sắc Terumo 2027". Kết thúc 20:30', en: 'A toast, live music & DJ, the lucky draw and the "Terumo 2027" video. Ends at 8:30 PM' },
   },
 ];
