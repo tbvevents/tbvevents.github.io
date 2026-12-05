@@ -4,6 +4,7 @@
 import { EVENT, AGENDA } from './config.js';
 import { L, t, getLang, onLangChange } from './i18n.js';
 import { RAINBOW } from './world/palette.js';
+import { recoverStale, markFresh } from './fresh.js';
 
 const { gsap, ScrollTrigger } = window;
 gsap.registerPlugin(ScrollTrigger);
@@ -28,8 +29,10 @@ function boot3D() {
   ]);
   fontsReady
     .then(() => import('./scene.js'))
-    .then((m) => m.start({ reduceMotion, isMobile, low: root.classList.contains('tier-low'), onFirstFrame: () => { hideLoader(); playIntroText(); } }))
-    .catch((err) => {
+    .then((m) => m.start({ reduceMotion, isMobile, low: root.classList.contains('tier-low'), onFirstFrame: () => { hideLoader(); playIntroText(); markFresh(); } }))
+    .catch(async (err) => {
+      // vừa deploy mà máy còn file cũ trong cache → làm mới và tải lại 1 lần (xem fresh.js)
+      if (await recoverStale(err)) return;
       console.warn('[YEP] Không chạy được 3D, chuyển sang nền tĩnh.', err);
       showStatic();
     });

@@ -13,6 +13,8 @@ Ghi lại các thay đổi đáng chú ý của trang YEP 2026. Mục mới nh�
 - **Phương án cho thiết bị/OS cũ**: phân 3 mức `tier-full` / `tier-low` / `lite` ngay trong `<head>`. Bản `lite` (trình duyệt thiếu import map hoặc WebGL2, máy yếu, bật giảm chuyển động, hoặc `?lite`) bỏ 3D, hiện nền KV tĩnh và đủ nội dung. 3D tách sang `assets/js/scene.js`, tải động; tải lỗi thì tự về nền tĩnh; FPS thấp thì tự tắt bloom. `?3d` ép bật 3D.
 
 ### Sửa
+- Sau khi deploy, máy còn file cũ trong cache (GitHub Pages giữ 10 phút, Ctrl+F5 không làm mới module tải động) thì 3D không chạy hoặc game không mở. Nay trang tự làm mới cache và tải lại 1 lần (`assets/js/fresh.js`). Không cần publish lại rules.
+- Mini game: nạp xong file game rồi mới mở phiên chơi, để lỗi tải file không làm mất lượt Đố vui.
 - Mini game đổi giao diện theo concept mới, **giữ nguyên `id`, điểm tối đa, luật chấm: không cần Publish lại rules.**
   - *Hứng lì xì* → **Hứng sắc màu** 🎨 (giọt màu +1, giọt cầu vồng +3, vệt mực −2; vẫn 30 giây, tối đa 64).
   - *Đố vui* → **Đố vui Sắc Xuân** (giữ kho câu hỏi).

@@ -4,6 +4,7 @@ import { L, t, tn, onLangChange } from '../i18n.js';
 import { isConfigured } from '../firebase.js';
 import * as sfx from './sounds.js';
 import { PARTY } from '../world/palette.js';
+import { recoverStale, markFresh } from '../fresh.js';
 
 const $ = (s) => document.querySelector(s);
 const screens = ['config', 'login', 'claim', 'lobby', 'play', 'result'];
@@ -285,8 +286,11 @@ async function start() {
     show('play');
 
     try {
+      // module game phải nạp được trước khi mở phiên (tránh mất lượt Đố vui khi file lỗi)
+      const mod = await modReady;
+      markFresh();
       // phiên chơi bắt đầu sau khi đóng popup, nên thời gian đọc luật không tính vào thời gian chơi tối thiểu trong rules
-      const [mod] = await Promise.all([modReady, api.startSession(id, score)]);
+      await api.startSession(id, score);
       if (ctrl.signal.aborted) return;
       await countdown(stage, ctrl.signal);
       if (ctrl.signal.aborted) return;
@@ -295,6 +299,8 @@ async function start() {
       playing = null;
       await showResult(g, result);
     } catch (err) {
+      // vừa deploy mà máy còn file game cũ trong cache → làm mới và tải lại 1 lần (xem fresh.js)
+      if (await recoverStale(err)) return;
       console.warn(err);
       if (ctrl.signal.aborted) return;
       if (err.code !== 'permission-denied') toast(t('mg.toast.connect'));

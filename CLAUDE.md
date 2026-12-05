@@ -36,6 +36,7 @@ Dữ liệu Firestore: `employees/{msnv}`, `users/{uid}`, `scores/{uid}` (`lixi,
 - Câu đố mới trong `quiz-bank.js`: đáp án đúng đứng đầu `o`, có `en: { q, o }`, tránh tên tỉnh (sáp nhập 2025).
 - Thêm điểm dừng landing: `<section data-step>` trong `index.html` + phần tử trong `STOPS` ở `scene.js` + nút trong `.journey-nav`.
 - Màu: `--c-*` trong `style.css` ↔ `palette.js`. `main.js` không được import `three` hay dùng top-level await (bản `lite` cho trình duyệt cũ phải chạy được).
+- Module tải động (`import('./…')`): lỗi phải đi qua `recoverStale(err)` trong `assets/js/fresh.js` (tự làm mới cache sau deploy); gọi `markFresh()` khi đã chạy ổn.
 - Mini game giữ `id` cũ (`lixi` = Hứng sắc màu) để không phải sửa rules / dữ liệu.
 
 ## Quy ước

@@ -13,7 +13,7 @@ python -m http.server 8000
 # mở http://localhost:8000
 ```
 
-GitHub Pages phục vụ trực tiếp từ nhánh `main` (file `.nojekyll` đã có).
+GitHub Pages phục vụ trực tiếp từ nhánh `main` (file `.nojekyll` đã có). Trình duyệt giữ file 10 phút; nếu vừa deploy mà máy còn file cũ làm 3D/game lỗi, trang tự làm mới cache và tải lại một lần ([`assets/js/fresh.js`](assets/js/fresh.js)).
 
 ## Thiết bị cũ / cấu hình yếu
 
