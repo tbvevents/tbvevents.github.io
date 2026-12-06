@@ -1,6 +1,8 @@
-// Màn hình chính trên sân khấu (stage.html?p=<id>), chỉ admin mở được (đọc phiếu là quyền admin).
+// Màn hình chính trên sân khấu (stage.html?p=<id>): công khai, ai có link cũng xem được, không cần đăng nhập.
+// Chỉ đọc cấu hình + kết quả tổng hợp (media/results); phiếu từng người vẫn chỉ admin đọc.
+// Nếu trình duyệt này đang đăng nhập Gmail admin thì màn hình tự tổng hợp phiếu luôn (tally.js).
 // Trước giờ mở: lưới ứng viên + QR. Đang mở: cột "liquid" realtime. Hết giờ: bảng vinh danh Top N.
-import { collection, doc, getDoc, onSnapshot } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
+import { doc, getDoc } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
 import { t, tn, L, onLangChange } from '../i18n.js';
 import { isConfigured, db } from '../firebase.js';
 import { recoverStale, markFresh } from '../fresh.js';
@@ -17,12 +19,11 @@ function toast(msg) {
   toastTimer = setTimeout(() => toastEl.classList.remove('is-on'), 4200);
 }
 
-function gate(text, login = false) {
+function gate(text) {
   $('#st-app').hidden = true;
   $('#st-gate').hidden = false;
   $('#st-gate-text').removeAttribute('data-i18n');
   $('#st-gate-text').textContent = text;
-  $('#st-login').hidden = !login;
 }
 
 if (!isConfigured || !pid) gate(t('st.noPoll'));
@@ -33,20 +34,22 @@ else boot().catch(async (err) => {
 });
 
 async function boot() {
-  const [auth, api, qr] = await Promise.all([import('../minigame/api.js'), import('./api.js'), import('./qr.js')]);
+  const [api, qr] = await Promise.all([import('./api.js'), import('./qr.js')]);
   markFresh();
-  $('#st-login').addEventListener('click', () => auth.signIn().catch((e) => toast(e.message)));
+  $('#st-gate').hidden = true;
+  $('#st-app').hidden = false;
+  run(api, qr);
+  adminTally().catch((e) => console.warn('tally', e));
+}
 
-  let started = false;
+/** Máy đang đăng nhập Gmail admin (vd. laptop BTC nối máy chiếu) thì tự tổng hợp phiếu cho mọi người xem. */
+async function adminTally() {
+  const [auth, tally] = await Promise.all([import('../minigame/api.js'), import('./tally.js')]);
+  let stop = null;
   auth.onUser(async (user) => {
-    if (!user) { gate(t('st.login'), true); return; }
-    const ok = await getDoc(doc(db, 'admins', user.email)).then((s) => s.exists()).catch(() => false);
-    if (!ok) { gate(t('st.denied'), true); return; }
-    if (started) return;
-    started = true;
-    $('#st-gate').hidden = true;
-    $('#st-app').hidden = false;
-    run(api, qr);
+    const ok = !!user && await getDoc(doc(db, 'admins', user.email)).then((s) => s.exists()).catch(() => false);
+    if (ok && !stop) stop = tally.startTally(pid);
+    else if (!ok && stop) { stop(); stop = null; }
   });
 }
 
@@ -70,12 +73,10 @@ function run(api, qr) {
     draw();
   }, (err) => { console.warn(err); toast(t('vt.err.net')); });
 
-  // mỗi phiếu: +1 cho từng người được chọn. Đọc 1 lần / phiếu mới (gói Spark: 50k lượt đọc / ngày)
-  onSnapshot(collection(db, 'polls', pid, 'votes'), (snap) => {
-    const c = {};
-    snap.forEach((d) => { for (const id of d.data().picks ?? []) c[id] = (c[id] ?? 0) + 1; });
-    counts = c;
-    ballots = snap.size;
+  // kết quả tổng hợp (đã gồm phần admin chỉnh tay): 1 doc nhỏ, đọc lại mỗi lần đổi
+  api.watchResults(pid, (r) => {
+    counts = r.counts;
+    ballots = r.ballots;
     votesLoaded = true;
     update();
   }, (err) => { console.warn(err); toast(t('vt.err.net')); });

@@ -80,7 +80,8 @@ Trong HTML dùng `data-i18n="khoá"` (văn bản), `data-i18n-html` (có thẻ `
 | `minigame.html`, `assets/js/minigame/` | Trang mini game: đăng nhập, nhận MSNV, 4 game |
 | `admin.html`, `assets/js/admin.js` | Nạp / sửa / xoá nhân viên, gỡ liên kết, loại kết quả, xuất CSV, mục Bình chọn (`assets/js/vote/admin-polls.js`) |
 | `vote.html`, `assets/js/vote/voter.js` | Trang bình chọn trên điện thoại (quét QR, nhập MSNV, chọn) |
-| `stage.html`, `assets/js/vote/stage.js` | Màn hình bình chọn trên sân khấu: ảnh + QR → cột liquid realtime → bảng vinh danh |
+| `stage.html`, `assets/js/vote/stage.js` | Màn hình bình chọn trên sân khấu (công khai): ảnh + QR → cột liquid realtime → bảng vinh danh |
+| `assets/js/vote/tally.js` | Máy admin đếm phiếu + phần chỉnh tay → ghi bảng tổng công khai cho màn hình chính |
 | `assets/js/vote/api.js`, `qr.js`, `assets/css/vote.css` | Dữ liệu bình chọn dùng chung, sinh mã QR, giao diện |
 | `firestore.rules` | Luật bảo mật & chống gian lận (dán vào Firebase Console) |
 
@@ -157,19 +158,21 @@ Kiểu Kahoot: BTC tạo cuộc bình chọn (tối đa 10 người, mỗi ngư�
 2. Dán lại `firestore.rules` → **Publish**.
 
 **Cách dùng:**
-1. `admin.html` → mục *Bình chọn* → **+ Tạo cuộc bình chọn**: tên (VI, EN tuỳ chọn), số người mỗi khán giả được chọn (1 = chọn 1 người), Top N của bảng vinh danh, giờ mở/đóng (để trống = chưa lên lịch), danh sách người + ảnh (tự cắt vuông, thu nhỏ). Màu mỗi người theo thứ tự trong danh sách.
-2. Bấm **Màn hình chính** → mở `stage.html` trên máy chiếu, đăng nhập Gmail admin, bấm ⛶ (góc dưới trái) để toàn màn hình.
+1. `admin.html` (trang **Quản trị**, menu bên trái) → mục *Bình chọn* → **+ Tạo cuộc bình chọn**: tên (VI, EN tuỳ chọn), số người mỗi khán giả được chọn (1 = chọn 1 người), Top N của bảng vinh danh, giờ mở/đóng (để trống = chưa lên lịch), danh sách người + ảnh (tự cắt vuông, thu nhỏ). Màu mỗi người theo thứ tự trong danh sách.
+2. Bấm **Màn hình chính** → mở `stage.html` trên máy chiếu, bấm ⛶ (góc dưới trái) để toàn màn hình. **Không cần đăng nhập**: ai có link (*Chép link màn hình*) cũng xem được.
+   - Số phiếu trên màn hình do **máy admin tổng hợp**: trong lúc bình chọn phải có ít nhất một máy đang mở trang Quản trị (hoặc mở màn hình chính trên trình duyệt đã đăng nhập Gmail admin). Không có máy nào thì màn hình đứng ở số cũ; mở lại trang Quản trị là tự đồng bộ.
    - Trước giờ mở: lưới ảnh + tên, QR ở góc dưới phải. **Bấm vào QR để phóng to**; trong đó có *Tải ảnh QR* và *Chia sẻ*.
    - Đang mở: mỗi người một cột màu dạng chất lỏng, tăng ngay khi có phiếu; số phiếu và % số người đã bầu.
    - Hết giờ: tự chuyển sang **Bảng vinh danh Top N** (bằng phiếu thì cùng hạng).
 3. Trên sân khấu có thể bấm **Mở ngay** (nhập số phút) / **Đóng ngay** trong danh sách ở admin; màn hình tự đổi theo.
-4. *Xuất CSV*: kết quả + từng phiếu (MSNV, đã chọn ai, lúc nào). *Xoá phiếu*: chạy thử lại từ đầu. *Xoá cuộc*: xoá cả ảnh và phiếu.
+4. **Sửa phiếu**: nhập số phiếu muốn hiển thị cho từng người (bên cạnh là số phiếu thật). Lưu dạng cộng / trừ so với phiếu thật, nên khi cổng còn mở phiếu mới vẫn cộng tiếp. *Về số phiếu thật* để bỏ chỉnh. Danh sách ghi "✎ đã chỉnh" cho cuộc có chỉnh tay.
+5. *Xuất CSV*: kết quả (số hiển thị, phiếu thật, phần chỉnh tay) + từng phiếu (MSNV, đã chọn ai, lúc nào). *Xoá phiếu*: chạy thử lại từ đầu (xoá cả phần chỉnh tay). *Xoá cuộc*: xoá cả ảnh và phiếu.
 
-**Luật (kiểm tra trong `firestore.rules`):** chỉ nhận phiếu trong giờ mở cổng (theo giờ máy chủ); MSNV phải có trong danh sách nhân viên; mỗi MSNV bầu **1 lần**, không sửa / xoá được; mỗi máy chỉ bầu bằng 1 MSNV cho mỗi cuộc; số người chọn 1..giới hạn, không trùng. Ai bầu ai chỉ admin xem được.
+**Luật (kiểm tra trong `firestore.rules`):** chỉ nhận phiếu trong giờ mở cổng (theo giờ máy chủ); MSNV phải có trong danh sách nhân viên; mỗi MSNV bầu **1 lần**, không sửa / xoá được; mỗi máy chỉ bầu bằng 1 MSNV cho mỗi cuộc; số người chọn 1..giới hạn, không trùng. Ai bầu ai chỉ admin xem được; màn hình chính chỉ đọc bảng tổng (`polls/{id}/media/results`).
 
 **Lưu ý:**
 - Chỉ dùng MSNV nên người biết MSNV của đồng nghiệp có thể bầu thay; tab ẩn danh / máy khác vẫn bầu thêm được bằng MSNV khác. Phù hợp bình chọn vui, không đủ chặt cho giải thưởng lớn.
-- Hạn mức: mỗi phiếu ~4 lượt đọc + 2 lượt ghi; màn hình chính đọc 1 lượt / phiếu. 1.500 người × 5 cuộc ≈ 30.000 đọc + 15.000 ghi, cộng mini game cùng ngày là sát hạn mức Spark (50k đọc / 20k ghi, reset ~15:00 giờ VN). Theo dõi *Usage* trong Console; cần thì chuyển gói Blaze và đặt budget alert.
+- Hạn mức: mỗi phiếu ~4 lượt đọc + 2 lượt ghi; máy admin tổng hợp đọc 1 lượt / phiếu và ghi bảng tổng tối đa ~1 lần / 1,2 giây; mỗi người xem màn hình chính đọc 1 lượt mỗi lần bảng tổng đổi (nhiều người cùng mở màn hình chính trên điện thoại sẽ tốn thêm lượt đọc). 1.500 người × 5 cuộc ≈ 30.000 đọc + 15.000 ghi, cộng mini game cùng ngày là sát hạn mức Spark (50k đọc / 20k ghi, reset ~15:00 giờ VN). Theo dõi *Usage* trong Console; cần thì chuyển gói Blaze và đặt budget alert.
 - Ảnh lưu thẳng trong Firestore (`polls/{id}/media/images`, ~30–60KB/ảnh), không dùng Firebase Storage.
 
 ### Giới hạn cần biết

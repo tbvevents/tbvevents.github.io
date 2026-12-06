@@ -48,6 +48,7 @@ export function normPoll(id, data) {
     topN: data.topN ?? 3,
     openAt: ms(data.openAt),
     closeAt: ms(data.closeAt),
+    adjust: data.adjust ?? {},   // { id: số phiếu cộng / trừ tay } do admin chỉnh
   };
 }
 
@@ -68,6 +69,16 @@ export async function getImages(pid) {
   const s = await getDoc(doc(db, 'polls', pid, 'media', 'images'));
   return s.exists() ? s.data().imgs ?? {} : {};
 }
+
+/**
+ * Theo dõi kết quả công khai (polls/{pid}/media/results), do máy admin tổng hợp (xem tally.js).
+ * cb({ counts: { id: n }, ballots, real }) — chưa có doc thì counts rỗng.
+ */
+export const watchResults = (pid, cb, onError) =>
+  onSnapshot(doc(db, 'polls', pid, 'media', 'results'), (s) => {
+    const d = s.exists() ? s.data() : {};
+    cb({ counts: d.counts ?? {}, ballots: d.ballots ?? 0, real: d.real ?? 0 });
+  }, onError);
 
 /** MSNV mà máy này đã dùng để bầu trong cuộc này (null nếu chưa bầu). */
 export async function myVote(pid, uid) {

@@ -3,7 +3,7 @@
 _Cập nhật lần cuối: 2026-12-06_
 
 ## Đang làm dở
-- **Trang bình chọn**: code xong, đã thử giao diện bằng dữ liệu giả. **Chưa chạy thật với Firebase**: chờ bật Anonymous Auth + Publish rules, rồi thử đầu-cuối (tạo cuộc → stage → bầu từ 2–3 điện thoại → đóng → Top N).
+- **Trang bình chọn**: code xong, đã thử giao diện bằng dữ liệu giả. **Chưa chạy thật với Firebase**: chờ bật Anonymous Auth + Publish rules, rồi thử đầu-cuối (tạo cuộc → stage không đăng nhập → bầu từ 2–3 điện thoại → số trên stage tăng khi trang Quản trị đang mở → Sửa phiếu → đóng → Top N).
 
 ## Hiện trạng
 - Landing page 3D 8 điểm dừng (hero, 4 chương Bản Sắc / Hoà Sắc / Tỏa Sắc / Sắc Xuân, chương trình, mini game, hẹn gặp), Top 10 realtime, nhạc nền, pháo hoa chạm bầu trời.
@@ -14,6 +14,7 @@ _Cập nhật lần cuối: 2026-12-06_
 - Song ngữ VI/EN cho landing + mini game.
 
 ## Việc gần đây
+- 2026-12-06 Bình chọn: stage công khai (máy admin tổng hợp phiếu → `media/results`), admin sửa tay số phiếu (`adjust`); trang Quản trị dạng menu trái / nội dung phải. Rules chỉ đổi comment.
 - 2026-12-06 Thêm bình chọn sân khấu (`vote.html`, `stage.html`, `assets/js/vote/*`, rules `polls`). Cần bật Anonymous + Publish rules.
 - 2026-12-05 Đổi concept Turn Up The Colors: hệ màu/font, cảnh 3D 4 chương (`chapters.js`), tách `scene.js` + bản `lite`, giao diện mini game. Rules không đổi.
 - 2026-10-30 Bắn cung: âm thanh, camera đuổi mũi tên, giao diện góc nhìn người bắn; thêm game.

@@ -19,14 +19,14 @@ Hướng dẫn cho người dùng/BTC nằm ở `README.md`; file này chỉ ghi
 | Mini game | `minigame.html`, `minigame/app.js` (luồng màn hình) → `minigame/api.js` (auth, claim MSNV, session, nộp điểm) |
 | Từng game | `minigame/lixi.js`, `quiz.js` (+ `quiz-bank.js`), `memory.js`, `archery.js`; âm thanh `minigame/sounds.js` (Web Audio, không file) |
 | Admin | `admin.html`, `assets/js/admin.js` (chỉ tiếng Việt), mục Bình chọn `assets/js/vote/admin-polls.js` |
-| Bình chọn | `vote.html` + `vote/voter.js` (điện thoại), `stage.html` + `vote/stage.js` (màn hình chính, cần admin), `vote/api.js`, `vote/qr.js`, `assets/css/vote.css` |
+| Bình chọn | `vote.html` + `vote/voter.js` (điện thoại), `stage.html` + `vote/stage.js` (màn hình chính, công khai, đọc `media/results`), `vote/tally.js` (máy admin đếm phiếu + `adjust` → `media/results`), `vote/api.js`, `vote/qr.js`, `assets/css/vote.css` |
 | Bảo mật | `firestore.rules` |
 
 **Hợp đồng module game**: `export function play(stage, hud, signal)` → Promise trả điểm (int) khi xong, `null` khi bị huỷ (`signal` abort). Gọi `hud.time()`, `hud.score()`; tự dọn listener/canvas khi xong hoặc abort.
 
 Luồng chơi: popup luật → `api.startSession()` (server ghi `startedAt`) → đếm ngược → `play()` → `api.submitScore()` chỉ khi phá kỷ lục game đó.
 
-Dữ liệu Firestore: `employees/{msnv}`, `users/{uid}`, `scores/{uid}` (`lixi, quiz, memory, archery?, total, session, quizDay, quizPlays, banned?`), `admins/{email}` (không có `addedBy` = admin gốc), `polls/{pid}` (`candidates`, `ids` phải khớp nhau, `maxPicks`, `topN`, `openAt/closeAt`) + `media/images`, `votes/{msnv}`, `voters/{uid}`.
+Dữ liệu Firestore: `employees/{msnv}`, `users/{uid}`, `scores/{uid}` (`lixi, quiz, memory, archery?, total, session, quizDay, quizPlays, banned?`), `admins/{email}` (không có `addedBy` = admin gốc), `polls/{pid}` (`candidates`, `ids` phải khớp nhau, `maxPicks`, `topN`, `openAt/closeAt`, `adjust?`) + `media/images`, `media/results`, `votes/{msnv}`, `voters/{uid}`.
 Bình chọn dùng Anonymous Auth; `minigame/api.js` `onUser` lọc bỏ user ẩn danh.
 
 ## Bất biến phải giữ đồng bộ

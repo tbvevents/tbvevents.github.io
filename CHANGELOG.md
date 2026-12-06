@@ -5,6 +5,9 @@ Ghi lại các thay đổi đáng chú ý của trang YEP 2026. Mục mới nh�
 ## 2026-12-06
 
 ### Thêm
+- **Sửa phiếu bình chọn**: admin chỉnh tay số phiếu hiển thị của từng người (lưu dạng cộng/trừ `adjust` trong `polls/{id}`, phiếu mới vẫn cộng tiếp), có nút *Về số phiếu thật*; CSV ghi cả số hiển thị, phiếu thật, phần chỉnh.
+- **Màn hình chính (`stage.html`) công khai**, không cần đăng nhập. Máy admin (trang Quản trị đang mở, hoặc stage trên trình duyệt đã đăng nhập admin) tổng hợp phiếu vào `polls/{id}/media/results` (`assets/js/vote/tally.js`); màn hình chỉ đọc doc này, phiếu từng người vẫn chỉ admin đọc. Thêm nút *Chép link màn hình*. Không cần publish lại rules (chỉ sửa comment).
+- **Trang Quản trị** (đổi tên từ "Quản trị mini game"): menu thiết lập bên trái (Nhân viên, Bảng điểm, Câu hỏi Đố vui, Bình chọn, Quản trị viên), nội dung hiện bên phải, nhớ mục bằng `#hash`; trên điện thoại menu thành thanh cuộn ngang. Danh sách bình chọn tự tải khi đăng nhập.
 - **Bình chọn trên sân khấu** (kiểu Kahoot). **Cần bật Authentication → Anonymous và Publish lại `firestore.rules`.**
   - `admin.html` → mục *Bình chọn*: tạo / sửa nhiều cuộc (≤ 10 người, ảnh + tên/nickname, chọn 1..N người, Top N, giờ mở/đóng), Mở ngay / Đóng ngay, chép link, xuất CSV, xoá phiếu, xoá cuộc. Ảnh tự cắt vuông 360px, lưu trong Firestore.
   - `stage.html` (màn hình chính, cần Gmail admin): lưới ảnh + QR góc dưới (bấm phóng to, tải PNG, chia sẻ) → cột liquid realtime mỗi người một màu → bảng vinh danh Top N.

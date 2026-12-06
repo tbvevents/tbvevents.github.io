@@ -1,10 +1,12 @@
 // Admin · Bình chọn: tạo / sửa cuộc bình chọn (≤ 10 người, ảnh + tên), đặt giờ mở/đóng, mở/đóng ngay,
-// mở màn hình chính, chép link, xuất CSV, xoá phiếu. Quyền admin do firestore.rules kiểm tra.
+// mở màn hình chính, chép link, xuất CSV, xoá phiếu, chỉnh tay số phiếu. Quyền admin do firestore.rules kiểm tra.
+// Trang admin đang mở thì tự tổng hợp phiếu các cuộc chưa đóng ra media/results cho màn hình chính công khai.
 import {
   doc, getDoc, getDocs, writeBatch, updateDoc, collection, query, orderBy, serverTimestamp, Timestamp, getCountFromServer,
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
 import { db } from '../firebase.js';
 import { normPoll, phaseOf, voteUrl, colorOf } from './api.js';
+import { startTally, syncOnce } from './tally.js';
 
 const MAX_CANDS = 10;
 const IMG_SIDE = 360;          // ảnh vuông 360px: đủ nét cho màn hình lớn, ~30–60KB
@@ -17,29 +19,38 @@ export function initPolls({ toast, esc, downloadCsv }) {
   let polls = [];
   let editing = null;            // id cuộc đang sửa (null = tạo mới)
   let cands = [];                // [{ id, name, img }]
+  const tallies = new Map();     // pid → hàm dừng tổng hợp
   const tbody = $('#poll-table tbody');
   const fmtMs = (ms) => (ms ? new Date(ms).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' }) : '—');
+  const adjusted = (p) => p.candidates.some((c) => Number(p.adjust[c.id]) || 0);
+  const stageUrl = (pid) => new URL(`stage.html?p=${encodeURIComponent(pid)}`, location.href).href;
 
   /* ── danh sách ── */
   async function load() {
     const snap = await getDocs(query(collection(db, 'polls'), orderBy('createdAt', 'desc')));
     polls = snap.docs.map((d) => normPoll(d.id, d.data()));
-    const counts = await Promise.all(polls.map((p) => getCountFromServer(collection(db, 'polls', p.id, 'votes')).then((c) => c.data().count).catch(() => '?')));
+    const [counts, results] = await Promise.all([
+      Promise.all(polls.map((p) => getCountFromServer(collection(db, 'polls', p.id, 'votes')).then((c) => c.data().count).catch(() => '?'))),
+      Promise.all(polls.map((p) => getDoc(doc(db, 'polls', p.id, 'media', 'results')).then((s) => s.data() ?? null).catch(() => null))),
+    ]);
     polls.forEach((p, i) => { p.votes = counts[i]; });
+    syncTallies(results);
     tbody.innerHTML = polls.length ? polls.map((p) => {
       const ph = phaseOf(p);
       return `
       <tr>
         <td><b>${esc(p.title.vi)}</b><br><small>${p.candidates.length} người</small></td>
         <td>${PHASE[ph]}</td><td>${fmtMs(p.openAt)}</td><td>${fmtMs(p.closeAt)}</td>
-        <td>${p.maxPicks}</td><td>${p.topN}</td><td><b>${p.votes}</b></td>
+        <td>${p.maxPicks}</td><td>${p.topN}</td><td><b>${p.votes}</b>${adjusted(p) ? '<br><small>✎ đã chỉnh</small>' : ''}</td>
         <td class="poll-acts">
           <a class="btn btn-small" href="stage.html?p=${encodeURIComponent(p.id)}" target="_blank" rel="noopener">Màn hình chính</a>
           ${ph === 'open'
             ? `<button class="btn btn-ghost btn-small" type="button" data-act="close" data-id="${p.id}">Đóng ngay</button>`
             : `<button class="btn btn-ghost btn-small" type="button" data-act="open" data-id="${p.id}">Mở ngay</button>`}
           <button class="btn btn-ghost btn-small" type="button" data-act="edit" data-id="${p.id}">Sửa</button>
-          <button class="btn btn-ghost btn-small" type="button" data-act="link" data-id="${p.id}">Chép link</button>
+          <button class="btn btn-ghost btn-small" type="button" data-act="adjust" data-id="${p.id}">Sửa phiếu</button>
+          <button class="btn btn-ghost btn-small" type="button" data-act="link" data-id="${p.id}">Chép link bình chọn</button>
+          <button class="btn btn-ghost btn-small" type="button" data-act="stage-link" data-id="${p.id}">Chép link màn hình</button>
           <button class="btn btn-ghost btn-small" type="button" data-act="csv" data-id="${p.id}">Xuất CSV</button>
           <button class="btn btn-ghost btn-small" type="button" data-act="reset" data-id="${p.id}">Xoá phiếu</button>
           <button class="btn btn-ghost btn-small" type="button" data-act="del" data-id="${p.id}">Xoá cuộc</button>
@@ -47,6 +58,28 @@ export function initPolls({ toast, esc, downloadCsv }) {
       </tr>`;
     }).join('') : '<tr><td colspan="8">Chưa có cuộc bình chọn nào.</td></tr>';
     $('#poll-table').hidden = false;
+  }
+
+  /**
+   * Cuộc chưa đóng: theo dõi phiếu realtime và ghi kết quả công khai.
+   * Cuộc đã đóng: chỉ đồng bộ lại một lần nếu kết quả công khai lệch số phiếu thật (vd. lúc bầu không có máy admin nào mở).
+   */
+  function syncTallies(results) {
+    const keep = new Set();
+    polls.forEach((p, i) => {
+      if (phaseOf(p) !== 'closed') {
+        keep.add(p.id);
+        if (!tallies.has(p.id)) tallies.set(p.id, startTally(p.id, (e) => console.warn('tally', p.id, e)));
+      } else if (typeof p.votes === 'number' && (results[i]?.real ?? 0) !== p.votes) {
+        syncOnce(p.id).catch((e) => console.warn('sync', p.id, e));
+      }
+    });
+    for (const [id, stop] of tallies) if (!keep.has(id)) { stop(); tallies.delete(id); }
+  }
+
+  function stopAll() {
+    for (const stop of tallies.values()) stop();
+    tallies.clear();
   }
 
   $('#btn-poll-load').addEventListener('click', () => load().catch((e) => toast(e.message)));
@@ -59,9 +92,14 @@ export function initPolls({ toast, esc, downloadCsv }) {
       btn.disabled = true;
       const act = btn.dataset.act;
       if (act === 'edit') return openForm(p);
+      if (act === 'adjust') return openAdjust(p);
       if (act === 'link') {
         await navigator.clipboard.writeText(voteUrl(p.id));
-        return toast('Đã chép link bình chọn.');
+        return toast('Đã chép link bình chọn (cho điện thoại).');
+      }
+      if (act === 'stage-link') {
+        await navigator.clipboard.writeText(stageUrl(p.id));
+        return toast('Đã chép link màn hình chính (ai cũng xem được).');
       }
       if (act === 'open') await openNow(p);
       else if (act === 'close') await closeNow(p);
@@ -103,32 +141,117 @@ export function initPolls({ toast, esc, downloadCsv }) {
       for (const id of v.picks ?? []) counts.set(id, (counts.get(id) ?? 0) + 1);
       return [d.id, (v.picks ?? []).map((id) => names.get(id) ?? id).join(' | '), v.at?.toDate ? v.at.toDate().toLocaleString('vi-VN') : ''];
     }).sort((a, b) => a[0].localeCompare(b[0], 'vi', { numeric: true }));
-    const result = [...counts].sort((a, b) => b[1] - a[1]).map(([id, n], i) => [i + 1, names.get(id) ?? id, n]);
+    // số hiển thị = phiếu thật + phần admin chỉnh tay (như trên màn hình chính)
+    const shown = (id, n) => Math.max(0, n + (Number(p.adjust[id]) || 0));
+    const result = [...counts]
+      .map(([id, n]) => [id, n, shown(id, n)])
+      .sort((a, b) => b[2] - a[2])
+      .map(([id, n, s], i) => [i + 1, names.get(id) ?? id, s, n, s - n || '']);
     const slug = p.title.vi.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').replace(/[^a-z0-9]+/gi, '-').toLowerCase();
     downloadCsv(`binh-chon-${slug}-${new Date().toISOString().slice(0, 10)}.csv`,
-      [['KẾT QUẢ', p.title.vi, `${snap.size} phiếu`], ['Hạng', 'Ứng viên', 'Số phiếu'], ...result, [], ['MSNV', 'Đã chọn', 'Lúc'], ...rows]);
+      [['KẾT QUẢ', p.title.vi, `${snap.size} phiếu thật`], ['Hạng', 'Ứng viên', 'Số phiếu hiển thị', 'Phiếu thật', 'Chỉnh tay'], ...result, [], ['MSNV', 'Đã chọn', 'Lúc'], ...rows]);
   }
 
-  /** Xoá toàn bộ phiếu (để chạy thử lại); `all` = xoá luôn cuộc bình chọn và ảnh. */
+  /** Xoá toàn bộ phiếu + phần chỉnh tay (để chạy thử lại); `all` = xoá luôn cuộc bình chọn và ảnh. */
   async function clearVotes(p, all) {
     const msg = all
       ? `Xoá hẳn cuộc "${p.title.vi}" cùng ${p.votes} phiếu và ảnh? Không khôi phục được.`
-      : `Xoá ${p.votes} phiếu của "${p.title.vi}" để bình chọn lại từ đầu? Không khôi phục được.`;
+      : `Xoá ${p.votes} phiếu (và phần chỉnh tay) của "${p.title.vi}" để bình chọn lại từ đầu? Không khôi phục được.`;
     if (!confirm(msg)) return;
+    if (all) { tallies.get(p.id)?.(); tallies.delete(p.id); }
     const [votes, voters] = await Promise.all([
       getDocs(collection(db, 'polls', p.id, 'votes')),
       getDocs(collection(db, 'polls', p.id, 'voters')),
     ]);
     const refs = [...votes.docs, ...voters.docs].map((d) => d.ref);
-    if (all) refs.push(doc(db, 'polls', p.id, 'media', 'images'), doc(db, 'polls', p.id));
+    if (all) refs.push(doc(db, 'polls', p.id, 'media', 'images'), doc(db, 'polls', p.id, 'media', 'results'), doc(db, 'polls', p.id));
     for (let i = 0; i < refs.length; i += 450) {
       const batch = writeBatch(db);
       refs.slice(i, i + 450).forEach((r) => batch.delete(r));
       await batch.commit();
     }
+    if (!all) {
+      await updateDoc(doc(db, 'polls', p.id), { adjust: {} });
+      await syncOnce(p.id);
+    }
     toast(all ? 'Đã xoá cuộc bình chọn.' : 'Đã xoá toàn bộ phiếu.');
     if (all && editing === p.id) closeForm();
+    if (adjusting === p.id) closeAdjust();
   }
+
+  /* ── chỉnh tay số phiếu ── */
+  // Lưu dạng chênh lệch so với phiếu thật (poll.adjust = { id: +/-n }) → phiếu mới vẫn cộng tiếp khi cổng còn mở.
+  const adj = $('#poll-adjust');
+  const adjBody = $('#pa-rows');
+  let adjusting = null;          // id cuộc đang chỉnh
+  let adjReal = {};              // phiếu thật lúc mở bảng chỉnh
+
+  async function openAdjust(p) {
+    closeForm();
+    const data = await syncOnce(p.id);
+    if (!data) { toast('Không tìm thấy cuộc bình chọn này.'); return; }
+    adjusting = p.id;
+    adjReal = data.real;
+    $('#pa-heading').textContent = `Sửa phiếu: ${data.poll.title.vi}`;
+    $('#pa-note').textContent = `${data.realBallots} phiếu thật. Nhập số phiếu muốn hiển thị cho từng người; màn hình chính đổi ngay sau khi lưu.`
+      + (phaseOf(data.poll) === 'open' ? ' Cổng đang mở: phiếu mới vẫn được cộng tiếp vào số đã chỉnh.' : '');
+    adjBody.innerHTML = data.poll.candidates.map((c, i) => {
+      const real = data.real[c.id] ?? 0;
+      return `
+      <tr style="--c:${colorOf(i)}">
+        <td><span class="pa-dot"></span>${esc(c.name)}</td>
+        <td>${real}</td>
+        <td><input class="pa-input" type="number" min="0" max="100000" step="1" data-id="${esc(c.id)}" data-real="${real}" value="${data.result.counts[c.id] ?? real}" /></td>
+        <td class="pa-diff"></td>
+      </tr>`;
+    }).join('');
+    adjBody.querySelectorAll('.pa-input').forEach(showDiff);
+    adj.hidden = false;
+    adj.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function closeAdjust() {
+    adj.hidden = true;
+    adjusting = null;
+    adjReal = {};
+  }
+
+  function showDiff(input) {
+    const d = Math.floor(Number(input.value)) - Number(input.dataset.real);
+    const cell = input.closest('tr').querySelector('.pa-diff');
+    cell.textContent = Number.isFinite(d) && d ? (d > 0 ? `+${d}` : String(d)) : '';
+    cell.classList.toggle('is-minus', d < 0);
+  }
+
+  adjBody.addEventListener('input', (e) => { if (e.target.matches('.pa-input')) showDiff(e.target); });
+  $('#pa-cancel').addEventListener('click', closeAdjust);
+
+  async function saveAdjust(reset) {
+    const pid = adjusting;
+    if (!pid) return;
+    const adjust = {};
+    if (!reset) {
+      for (const input of adjBody.querySelectorAll('.pa-input')) {
+        const n = Math.floor(Number(input.value));
+        if (!(n >= 0)) { toast('Số phiếu phải là số nguyên ≥ 0.'); input.focus(); return; }
+        const d = n - (adjReal[input.dataset.id] ?? 0);
+        if (d) adjust[input.dataset.id] = d;
+      }
+    } else if (!confirm('Bỏ mọi chỉnh tay, hiện lại đúng số phiếu thật?')) return;
+    await updateDoc(doc(db, 'polls', pid), { adjust });
+    await syncOnce(pid);
+    toast(reset ? 'Đã về số phiếu thật.' : 'Đã lưu số phiếu. Màn hình chính đã cập nhật.');
+    closeAdjust();
+    await load();
+  }
+
+  adj.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const btn = e.submitter;
+    if (btn) btn.disabled = true;
+    saveAdjust(false).catch((err) => toast('Lưu thất bại: ' + err.message)).finally(() => { if (btn) btn.disabled = false; });
+  });
+  $('#pa-reset').addEventListener('click', () => saveAdjust(true).catch((err) => toast('Lưu thất bại: ' + err.message)));
 
   /* ── form tạo / sửa ── */
   const form = $('#poll-form');
@@ -141,6 +264,7 @@ export function initPolls({ toast, esc, downloadCsv }) {
   const newId = () => `c${Math.random().toString(36).slice(2, 8)}`;
 
   async function openForm(p = null) {
+    closeAdjust();
     editing = p?.id ?? null;
     $('#pf-heading').textContent = p ? `Sửa: ${p.title.vi}` : 'Tạo cuộc bình chọn';
     $('#pf-title-vi').value = p?.title.vi ?? '';
@@ -262,6 +386,7 @@ export function initPolls({ toast, esc, downloadCsv }) {
       }, { merge: true });
       batch.set(doc(db, 'polls', ref.id, 'media', 'images'), { imgs: Object.fromEntries(clean.filter((c) => c.img).map((c) => [c.id, c.img])) });
       await batch.commit();
+      await syncOnce(ref.id).catch((err) => console.warn('sync', err));
       toast(editing ? 'Đã lưu thay đổi.' : 'Đã tạo cuộc bình chọn.');
       closeForm();
       await load();
@@ -272,6 +397,8 @@ export function initPolls({ toast, esc, downloadCsv }) {
       if (btn) btn.disabled = false;
     }
   });
+
+  return { load, stopAll };
 }
 
 /** Cắt ảnh vuông ở giữa, thu về IMG_SIDE px, JPEG; giảm chất lượng tới khi đủ nhỏ. */

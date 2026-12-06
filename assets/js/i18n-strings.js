@@ -261,10 +261,7 @@ export const S = {
 
   /* ───────── bình chọn: màn hình chính (stage.html) ───────── */
   'st.meta.title': ['Màn hình bình chọn · YEP 2026', 'Vote screen · YEP 2026'],
-  'st.login': ['Màn hình này chỉ dành cho admin. Đăng nhập bằng Gmail admin để hiển thị kết quả.', 'This screen is for admins only. Sign in with an admin Gmail to show the results.'],
-  'st.loginBtn': ['Đăng nhập Google', 'Sign in with Google'],
-  'st.denied': ['Gmail này không có quyền admin.', 'This Gmail account isn’t an admin.'],
-  'st.noPoll': ['Chưa chọn cuộc bình chọn. Mở màn hình này từ trang admin.', 'No vote selected. Open this screen from the admin page.'],
+  'st.noPoll': ['Chưa chọn cuộc bình chọn. Hãy mở đúng đường link màn hình bình chọn do BTC gửi.', 'No vote selected. Please open the vote screen link shared by the organizers.'],
   'st.scan': ['Quét để bình chọn', 'Scan to vote'],
   'st.zoom': ['Bấm để phóng to', 'Click to enlarge'],
   'st.download': ['Tải ảnh QR', 'Download QR'],

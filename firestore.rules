@@ -136,8 +136,11 @@ service cloud.firestore {
     }
 
     // ───── Bình chọn ─────
-    // polls/{pid}               { title{vi,en}, candidates:[{id,name}], ids:[id], maxPicks, topN, openAt, closeAt, createdAt }
+    // polls/{pid}               { title{vi,en}, candidates:[{id,name}], ids:[id], maxPicks, topN, openAt, closeAt, createdAt, adjust? }
+    //                           adjust = { id: +/-n } số phiếu admin chỉnh tay
     // polls/{pid}/media/images  { imgs: { id: dataURL } }   ảnh ứng viên (tách riêng để doc cấu hình nhẹ)
+    // polls/{pid}/media/results { counts: { id: n }, ballots, real, at }  kết quả công khai cho màn hình chính,
+    //                           máy admin đếm phiếu + adjust rồi ghi (người xem không cần đăng nhập)
     // polls/{pid}/votes/{msnv}  { picks:[id], uid, at }    1 MSNV = 1 phiếu, không sửa / xoá được
     // polls/{pid}/voters/{uid}  { msnv, at }               1 máy (uid ẩn danh) chỉ bầu bằng 1 MSNV mỗi cuộc
     // Người bầu đăng nhập ẩn danh (Anonymous Auth); ai bầu ai chỉ admin đọc được.

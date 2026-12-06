@@ -31,12 +31,24 @@ async function start() {
   $('#btn-login').addEventListener('click', () => api.signIn().catch((e) => toast(e.message)));
   $('#btn-logout').addEventListener('click', () => api.logOut());
 
+  /* ── bình chọn (tải song song; danh sách tự tải khi đã là admin để bắt đầu tổng hợp phiếu) ── */
+  const pollsReady = import('./vote/admin-polls.js')
+    .then((m) => m.initPolls({ toast, esc, downloadCsv }))
+    .catch((err) => { console.warn(err); toast('Không tải được mục Bình chọn: ' + err.message); return null; });
+
+  initTabs();
+
   let myEmail = '';
   let myRoot = false;
   api.onUser(async (user) => {
     myEmail = user?.email ?? '';
     myRoot = false;
-    if (!user) { $('#who').hidden = true; show('a-login'); return; }
+    if (!user) {
+      $('#who').hidden = true;
+      show('a-login');
+      pollsReady.then((p) => p?.stopAll());
+      return;
+    }
     $('#who-email').textContent = user.email;
     $('#who').hidden = false;
     const snap = await getDoc(doc(db, 'admins', user.email)).catch(() => null);
@@ -45,6 +57,7 @@ async function start() {
     myRoot = ok && !snap.data().addedBy;
     $('#admin-add').hidden = !myRoot;
     show(ok ? 'a-panel' : 'a-denied');
+    if (ok) pollsReady.then((p) => p?.load()).catch((e) => toast(e.message));
   });
 
   /* ── 1 · nạp CSV ── */
@@ -286,12 +299,7 @@ async function start() {
         .concat(scores.map((s, i) => [i + 1, s.msnv, s.name, s.lixi, s.quiz, s.memory, s.archery ?? 0, s.total, fmt(s.updatedAt), s.banned ? 'x' : ''])));
   });
 
-  /* ── bình chọn ── */
-  import('./vote/admin-polls.js')
-    .then((m) => m.initPolls({ toast, esc, downloadCsv }))
-    .catch((err) => { console.warn(err); toast('Không tải được mục Bình chọn: ' + err.message); });
-
-  /* ── 4 · ngân hàng câu hỏi ── */
+  /* ── ngân hàng câu hỏi ── */
   const counts = Object.entries(TOPICS).map(([k, label]) => `${label} ${BANK.filter((x) => x.t === k).length}`);
   $('#bank-summary').textContent = `${BANK.length} câu — ${counts.join(' · ')}`;
   $('#btn-bank').addEventListener('click', () => {
@@ -308,6 +316,25 @@ async function start() {
       [['#', 'Chủ đề', 'Câu hỏi', 'Đáp án đúng', 'Sai 1', 'Sai 2', 'Sai 3']]
         .concat(BANK.map((x, i) => [i + 1, TOPICS[x.t] ?? x.t, x.q, ...x.o])));
   });
+}
+
+/** Menu thiết lập bên trái: hiện một mục ở phần bên phải, nhớ mục đang mở bằng #hash. */
+function initTabs() {
+  const links = [...document.querySelectorAll('.admin-nav [data-tab]')];
+  const panes = [...document.querySelectorAll('.admin-pane[data-pane]')];
+  const pick = () => {
+    const want = location.hash.slice(1);
+    const tab = links.some((a) => a.dataset.tab === want) ? want : links[0].dataset.tab;
+    links.forEach((a) => {
+      const on = a.dataset.tab === tab;
+      a.classList.toggle('is-on', on);
+      if (on) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
+    });
+    panes.forEach((p) => { p.hidden = p.dataset.pane !== tab; });
+  };
+  addEventListener('hashchange', pick);
+  pick();
 }
 
 /** Tải mảng các dòng xuống thành file CSV mở được bằng Excel (UTF-8 có BOM). */
