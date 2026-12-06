@@ -136,10 +136,11 @@ service cloud.firestore {
     }
 
     // ───── Bình chọn ─────
-    // polls/{pid}               { title{vi,en}, candidates:[{id,name}], ids:[id], maxPicks, topN, openAt, closeAt, createdAt, adjust? }
+    // polls/{pid}               { title{vi,en}, candidates:[{id,name}], ids:[id], maxPicks, topN, barN?, requireMsnv?, openAt, closeAt, createdAt, adjust? }
+    //                           không giới hạn số ứng viên; barN = số người "Trên bục" (có cột) ở bảng vinh danh
     //                           adjust = { id: +/-n } số phiếu admin chỉnh tay
     //                           requireMsnv = false: không cần MSNV, khoá phiếu là uid ẩn danh (mỗi máy 1 phiếu); thiếu = true
-    // polls/{pid}/media/images  { imgs: { id: dataURL } }   ảnh ứng viên (tách riêng để doc cấu hình nhẹ)
+    // polls/{pid}/media/images, images-1, images-2…  { imgs: { id: dataURL } }   ảnh ứng viên, chia nhiều doc (mỗi doc ≤ 1 MiB)
     // polls/{pid}/media/results { counts: { id: n }, ballots, real, at }  kết quả công khai cho màn hình chính,
     //                           máy admin đếm phiếu + adjust rồi ghi (người xem không cần đăng nhập)
     // polls/{pid}/votes/{msnv}  { picks:[id], uid, at }    1 MSNV = 1 phiếu, không sửa / xoá được

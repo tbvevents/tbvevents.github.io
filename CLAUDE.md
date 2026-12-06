@@ -26,7 +26,7 @@ Hướng dẫn cho người dùng/BTC nằm ở `README.md`; file này chỉ ghi
 
 Luồng chơi: popup luật → `api.startSession()` (server ghi `startedAt`) → đếm ngược → `play()` → `api.submitScore()` chỉ khi phá kỷ lục game đó.
 
-Dữ liệu Firestore: `employees/{msnv}`, `users/{uid}`, `scores/{uid}` (`lixi, quiz, memory, archery?, total, session, quizDay, quizPlays, banned?`), `admins/{email}` (không có `addedBy` = admin gốc), `polls/{pid}` (`candidates`, `ids` phải khớp nhau, `maxPicks`, `topN`, `openAt/closeAt`, `adjust?`, `requireMsnv?` — thiếu = true; false thì khoá phiếu `votes/{uid}`) + `media/images`, `media/results`, `votes/{msnv}`, `voters/{uid}`.
+Dữ liệu Firestore: `employees/{msnv}`, `users/{uid}`, `scores/{uid}` (`lixi, quiz, memory, archery?, total, session, quizDay, quizPlays, banned?`), `admins/{email}` (không có `addedBy` = admin gốc), `polls/{pid}` (`candidates`, `ids` phải khớp nhau, `maxPicks`, `topN`, `openAt/closeAt`, `adjust?`, `requireMsnv?` — thiếu = true; false thì khoá phiếu `votes/{uid}`, `barN?` — số người "Trên bục", thiếu = 3; không giới hạn số ứng viên) + `media/images`, `images-1`… (ảnh chia nhiều doc ≤ 1 MiB, đọc bằng `getImages`), `media/results`, `votes/{msnv}`, `voters/{uid}`.
 Bình chọn dùng Anonymous Auth; `minigame/api.js` `onUser` lọc bỏ user ẩn danh.
 
 ## Bất biến phải giữ đồng bộ

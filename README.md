@@ -151,14 +151,14 @@ Sửa `GAMES` trong `config.js` **và** các hàm `gameOpen()`, `maxScore()`, `m
 
 ## Bình chọn trên sân khấu
 
-Kiểu Kahoot: BTC tạo cuộc bình chọn (tối đa 10 người, mỗi người có ảnh + tên/nickname), chiếu **Màn hình chính** lên sân khấu, khán giả quét QR bằng điện thoại để bầu.
+Kiểu Kahoot: BTC tạo cuộc bình chọn (không giới hạn số người, mỗi người có ảnh + tên/nickname), chiếu **Màn hình chính** lên sân khấu, khán giả quét QR bằng điện thoại để bầu.
 
 **Cài đặt thêm (một lần):**
 1. Firebase Console → **Authentication → Sign-in method → Anonymous → Enable** (khán giả không cần Gmail).
 2. Dán lại `firestore.rules` → **Publish**.
 
 **Cách dùng:**
-1. `admin.html` (trang **Quản trị**, menu bên trái) → mục *Bình chọn* → **+ Tạo cuộc bình chọn**: tên (VI, EN tuỳ chọn), số người mỗi khán giả được chọn (1 = chọn 1 người), Top N của bảng vinh danh, giờ mở/đóng (để trống = chưa lên lịch), danh sách người + ảnh (tự cắt vuông, thu nhỏ). Màu mỗi người theo thứ tự trong danh sách.
+1. `admin.html` (trang **Quản trị**, menu bên trái) → mục *Bình chọn* → **+ Tạo cuộc bình chọn**: tên (VI, EN tuỳ chọn), số người mỗi khán giả được chọn (1 = chọn 1 người), Top N của bảng vinh danh, **Trên bục** (bao nhiêu người đầu của Top N đứng trên bục có cột, mặc định 3; hạng 1 ở giữa, toả ra hai bên, cột cao theo số phiếu; số còn lại hiện dạng danh sách), giờ mở/đóng (để trống = chưa lên lịch), danh sách người + ảnh (tự cắt vuông, thu nhỏ). Màu mỗi người theo thứ tự trong danh sách.
    - **Yêu cầu nhập MSNV** (mặc định bật): bật thì phải nhập đúng MSNV có trong danh sách, mỗi MSNV 1 phiếu. Tắt thì ai có link / QR cũng bầu được, mỗi máy (trình duyệt) 1 phiếu: tab ẩn danh / trình duyệt khác vẫn bầu thêm được, chỉ nên dùng cho bình chọn vui.
 2. Bấm **Màn hình chính** → mở `stage.html` trên máy chiếu, bấm ⛶ (góc dưới trái) để toàn màn hình. **Không cần đăng nhập**: ai có link (*Chép link màn hình*) cũng xem được.
    - Số phiếu trên màn hình do **máy admin tổng hợp**: trong lúc bình chọn phải có ít nhất một máy đang mở trang Quản trị (hoặc mở màn hình chính trên trình duyệt đã đăng nhập Gmail admin). Không có máy nào thì màn hình đứng ở số cũ; mở lại trang Quản trị là tự đồng bộ.
@@ -174,7 +174,7 @@ Kiểu Kahoot: BTC tạo cuộc bình chọn (tối đa 10 người, mỗi ngư�
 **Lưu ý:**
 - Chỉ dùng MSNV nên người biết MSNV của đồng nghiệp có thể bầu thay; tab ẩn danh / máy khác vẫn bầu thêm được bằng MSNV khác. Phù hợp bình chọn vui, không đủ chặt cho giải thưởng lớn.
 - Hạn mức: mỗi phiếu ~4 lượt đọc + 2 lượt ghi; máy admin tổng hợp đọc 1 lượt / phiếu và ghi bảng tổng tối đa ~1 lần / 1,2 giây; mỗi người xem màn hình chính đọc 1 lượt mỗi lần bảng tổng đổi (nhiều người cùng mở màn hình chính trên điện thoại sẽ tốn thêm lượt đọc). 1.500 người × 5 cuộc ≈ 30.000 đọc + 15.000 ghi, cộng mini game cùng ngày là sát hạn mức Spark (50k đọc / 20k ghi, reset ~15:00 giờ VN). Theo dõi *Usage* trong Console; cần thì chuyển gói Blaze và đặt budget alert.
-- Ảnh lưu thẳng trong Firestore (`polls/{id}/media/images`, ~30–60KB/ảnh), không dùng Firebase Storage.
+- Ảnh lưu thẳng trong Firestore (`polls/{id}/media/images`, `images-1`… mỗi doc ~11 ảnh, ~30–60KB/ảnh), không dùng Firebase Storage. Nhiều người thì màn hình chính tự thu nhỏ ảnh; trên ~15 người các hàng cột liquid sẽ khá thấp.
 
 ### Giới hạn cần biết
 

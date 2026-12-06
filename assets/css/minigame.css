@@ -293,7 +293,7 @@ body.is-playing .mg-main { padding-top: max(10px, env(safe-area-inset-top, 0px))
 .res-record { font-family: var(--display); font-style: italic; font-weight: 900; font-size: 24px !important; color: var(--c-pink); margin: 4px 0; }
 
 /* admin: menu thiết lập bên trái, nội dung bên phải */
-.admin { display: grid; gap: 24px; width: min(1320px, 100%); grid-template-columns: 230px minmax(0, 1fr); align-items: start; }
+.admin { display: grid; gap: 24px; width: 100%; justify-self: stretch; grid-template-columns: 230px minmax(0, 1fr); align-items: start; }
 .admin-nav {
   position: sticky;
   top: 16px;
@@ -330,6 +330,9 @@ body.is-playing .mg-main { padding-top: max(10px, env(safe-area-inset-top, 0px))
 .table-wrap { overflow-x: auto; margin-top: 12px; }
 .admin-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .admin-table th, .admin-table td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+/* ô chữ dài (họ tên, email, ngày giờ) được xuống dòng để bảng vừa bề ngang, không hiện thanh cuộn ngang */
+.admin-table td { white-space: normal; }
+.admin-table td .btn { white-space: nowrap; }
 .admin-table th { font-size: 11px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--c-blue); }
 .admin-table tr.is-banned td { opacity: 0.5; text-decoration: line-through; }
 .admin-table tr.is-banned td:last-child { opacity: 1; text-decoration: none; }

@@ -1,7 +1,7 @@
 // Bình chọn: đọc cấu hình cuộc bình chọn, đăng nhập ẩn danh và gửi phiếu.
 // Mọi kiểm tra thật sự (giờ mở cổng, MSNV, số người được chọn, 1 phiếu / MSNV) nằm ở firestore.rules.
 import { getAuth, signInAnonymously, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
-import { doc, getDoc, onSnapshot, writeBatch, serverTimestamp } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
+import { doc, getDoc, getDocs, collection, onSnapshot, writeBatch, serverTimestamp } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
 import { app, db } from '../firebase.js';
 import { VOTE } from '../world/palette.js';
 
@@ -46,6 +46,7 @@ export function normPoll(id, data) {
     candidates: data.candidates ?? [],
     maxPicks: data.maxPicks ?? 1,
     topN: data.topN ?? 3,
+    barN: data.barN ?? 3,        // "Trên bục": số người có cột trên bảng vinh danh
     openAt: ms(data.openAt),
     closeAt: ms(data.closeAt),
     adjust: data.adjust ?? {},   // { id: số phiếu cộng / trừ tay } do admin chỉnh
@@ -65,10 +66,12 @@ export function phaseOf(poll, now = Date.now()) {
 export const watchPoll = (pid, cb, onError) =>
   onSnapshot(doc(db, 'polls', pid), (s) => cb(s.exists() ? normPoll(s.id, s.data()) : null), onError);
 
-/** Ảnh ứng viên: { id: dataURL }. */
+/** Ảnh ứng viên: { id: dataURL }. Chia trong media/images, images-1, images-2… (mỗi doc ≤ 1 MiB). */
 export async function getImages(pid) {
-  const s = await getDoc(doc(db, 'polls', pid, 'media', 'images'));
-  return s.exists() ? s.data().imgs ?? {} : {};
+  const snap = await getDocs(collection(db, 'polls', pid, 'media'));
+  const imgs = {};
+  snap.forEach((d) => { if (d.id.startsWith('images')) Object.assign(imgs, d.data().imgs ?? {}); });
+  return imgs;
 }
 
 /**

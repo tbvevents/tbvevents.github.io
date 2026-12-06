@@ -132,7 +132,7 @@ function run(api, qr) {
   function draw() {
     if (!poll) return;
     phase = api.phaseOf(poll);
-    const key = `${phase}|${poll.candidates.map((c) => c.id + c.name).join(',')}|${poll.topN}|${Object.keys(imgs).length}`;
+    const key = `${phase}|${poll.candidates.map((c) => c.id + c.name).join(',')}|${poll.topN}|${poll.barN}|${Object.keys(imgs).length}`;
     status();
     if (key === shapeKey) return;
     shapeKey = key;
@@ -153,8 +153,10 @@ function run(api, qr) {
   function drawGrid() {
     const ul = $('#st-grid');
     const n = poll.candidates.length;
-    // 1–5 người: một hàng; 6–10: hai hàng
-    ul.style.setProperty('--cols', String(n <= 5 ? Math.max(n, 1) : Math.ceil(n / 2)));
+    // 1–5 người: một hàng; 6–10: hai hàng; đông hơn: lưới gần vuông theo khung 16:9, ảnh co theo số hàng
+    const cols = n <= 5 ? Math.max(n, 1) : n <= 10 ? Math.ceil(n / 2) : Math.min(10, Math.ceil(Math.sqrt(n * 2.2)));
+    ul.style.setProperty('--cols', String(cols));
+    ul.style.setProperty('--rows', String(Math.max(1, Math.ceil(n / cols))));
     ul.innerHTML = poll.candidates.map((c, i) => `
       <li style="--c:${api.colorOf(i)};--d:${i * 70}ms">
         ${api.avatarHtml(c, i, imgs, 'st-ava')}
@@ -203,18 +205,25 @@ function run(api, qr) {
     const top = ranked.slice(0, Math.max(1, Math.min(poll.topN, ranked.length)));
     $('#st-board-top').textContent = t('st.top', { n: top.length });
     const pct = (n) => (ballots ? `${Math.round((n / ballots) * 100)}%` : '0%');
-    const podium = top.slice(0, 3);
-    // bục 2 – 1 – 3
-    const order = podium.length === 3 ? [podium[1], podium[0], podium[2]] : podium.length === 2 ? [podium[1], podium[0]] : podium;
-    $('#st-podium').innerHTML = order.map((r) => `
-      <div class="st-step st-step-${Math.min(r.rank, 3)}" style="--c:${api.colorOf(r.i)}">
+    // "Trên bục" (barN) người đầu có cột, hạng 1 ở giữa, toả ra hai bên: … 4 2 1 3 5 …
+    const podium = top.slice(0, Math.max(1, Math.min(poll.barN, top.length)));
+    const order = [];
+    podium.forEach((r, k) => { if (k % 2) order.unshift(r); else order.push(r); });
+    const maxN = Math.max(1, ...podium.map((r) => r.n));
+    const box = $('#st-podium');
+    box.style.setProperty('--cols', String(order.length));
+    box.innerHTML = order.map((r) => {
+      const k = podium.indexOf(r);
+      return `
+      <div class="st-step ${r.rank <= 3 ? `st-step-${r.rank}` : 'st-step-n'}" style="--c:${api.colorOf(r.i)};--h:${(3 + 12 * r.n / maxN).toFixed(1)}vh;--d:${((podium.length - 1 - k) * 0.25).toFixed(2)}s">
         <span class="st-medal">${r.rank}</span>
         ${api.avatarHtml(r.c, r.i, imgs, 'st-ava')}
         <span class="st-name">${api.esc(r.c.name)}</span>
         <b class="st-score">${tn('st.pts', r.n)}</b><small>${pct(r.n)}</small>
         <div class="st-block"></div>
-      </div>`).join('');
-    $('#st-rest').innerHTML = top.slice(3).map((r) => `
+      </div>`;
+    }).join('');
+    $('#st-rest').innerHTML = top.slice(podium.length).map((r) => `
       <li style="--c:${api.colorOf(r.i)}">
         <span class="st-rank">${r.rank}</span>
         ${api.avatarHtml(r.c, r.i, imgs, 'st-ava st-ava-sm')}

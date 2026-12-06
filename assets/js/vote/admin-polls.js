@@ -1,16 +1,16 @@
-// Admin · Bình chọn: tạo / sửa cuộc bình chọn (≤ 10 người, ảnh + tên), đặt giờ mở/đóng, mở/đóng ngay,
+// Admin · Bình chọn: tạo / sửa cuộc bình chọn (không giới hạn số người, ảnh + tên), đặt giờ mở/đóng, mở/đóng ngay,
 // mở màn hình chính, chép link, xuất CSV, xoá phiếu, chỉnh tay số phiếu. Quyền admin do firestore.rules kiểm tra.
 // Trang admin đang mở thì tự tổng hợp phiếu các cuộc chưa đóng ra media/results cho màn hình chính công khai.
 import {
   doc, getDoc, getDocs, writeBatch, updateDoc, collection, query, orderBy, serverTimestamp, Timestamp, getCountFromServer,
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
 import { db } from '../firebase.js';
-import { normPoll, phaseOf, voteUrl, colorOf } from './api.js';
+import { normPoll, phaseOf, voteUrl, colorOf, getImages } from './api.js';
 import { startTally, syncOnce } from './tally.js';
 
-const MAX_CANDS = 10;
 const IMG_SIDE = 360;          // ảnh vuông 360px: đủ nét cho màn hình lớn, ~30–60KB
-const IMG_MAX_CHARS = 80000;   // ~60KB mỗi ảnh → 10 ảnh vẫn dưới giới hạn 1 MiB của một document
+const IMG_MAX_CHARS = 80000;   // ~60KB mỗi ảnh
+const CHUNK_CHARS = 900000;    // ảnh chia nhiều doc media/images, images-1… để mỗi doc dưới giới hạn 1 MiB
 const PHASE = { draft: 'Chưa lên lịch', waiting: 'Chờ mở', open: '🔴 Đang mở', closed: 'Đã đóng' };
 
 const $ = (s) => document.querySelector(s);
@@ -41,7 +41,7 @@ export function initPolls({ toast, esc, downloadCsv }) {
       <tr>
         <td><b>${esc(p.title.vi)}</b><br><small>${p.candidates.length} người${p.requireMsnv ? '' : ' · <b>Không cần MSNV</b>'}</small></td>
         <td>${PHASE[ph]}</td><td>${fmtMs(p.openAt)}</td><td>${fmtMs(p.closeAt)}</td>
-        <td>${p.maxPicks}</td><td>${p.topN}</td><td><b>${p.votes}</b>${adjusted(p) ? '<br><small>✎ đã chỉnh</small>' : ''}</td>
+        <td>${p.maxPicks}</td><td>${p.topN}</td><td>${Math.min(p.barN, p.topN)}</td><td><b>${p.votes}</b>${adjusted(p) ? '<br><small>✎ đã chỉnh</small>' : ''}</td>
         <td class="poll-acts">
           <a class="btn btn-small" href="stage.html?p=${encodeURIComponent(p.id)}" target="_blank" rel="noopener">Màn hình chính</a>
           ${ph === 'open'
@@ -56,7 +56,7 @@ export function initPolls({ toast, esc, downloadCsv }) {
           <button class="btn btn-ghost btn-small" type="button" data-act="del" data-id="${p.id}">Xoá cuộc</button>
         </td>
       </tr>`;
-    }).join('') : '<tr><td colspan="8">Chưa có cuộc bình chọn nào.</td></tr>';
+    }).join('') : '<tr><td colspan="9">Chưa có cuộc bình chọn nào.</td></tr>';
     $('#poll-table').hidden = false;
   }
 
@@ -164,7 +164,10 @@ export function initPolls({ toast, esc, downloadCsv }) {
       getDocs(collection(db, 'polls', p.id, 'voters')),
     ]);
     const refs = [...votes.docs, ...voters.docs].map((d) => d.ref);
-    if (all) refs.push(doc(db, 'polls', p.id, 'media', 'images'), doc(db, 'polls', p.id, 'media', 'results'), doc(db, 'polls', p.id));
+    if (all) {
+      const media = await getDocs(collection(db, 'polls', p.id, 'media'));
+      refs.push(...media.docs.map((d) => d.ref), doc(db, 'polls', p.id));
+    }
     for (let i = 0; i < refs.length; i += 450) {
       const batch = writeBatch(db);
       refs.slice(i, i + 450).forEach((r) => batch.delete(r));
@@ -271,11 +274,12 @@ export function initPolls({ toast, esc, downloadCsv }) {
     $('#pf-title-en').value = p?.title.en ?? '';
     $('#pf-max').value = p?.maxPicks ?? 1;
     $('#pf-top').value = p?.topN ?? 3;
+    $('#pf-bars').value = p ? Math.min(p.barN, p.topN) : 3;
     $('#pf-open').value = toInput(p?.openAt);
     $('#pf-close').value = toInput(p?.closeAt);
     $('#pf-msnv').checked = p ? p.requireMsnv : true;
     let imgs = {};
-    if (p) imgs = (await getDoc(doc(db, 'polls', p.id, 'media', 'images'))).data()?.imgs ?? {};
+    if (p) imgs = await getImages(p.id);
     cands = p ? p.candidates.map((c) => ({ id: c.id, name: c.name, img: imgs[c.id] ?? '' })) : [{ id: newId(), name: '', img: '' }, { id: newId(), name: '', img: '' }];
     renderCands();
     form.hidden = false;
@@ -302,8 +306,7 @@ export function initPolls({ toast, esc, downloadCsv }) {
           <button class="btn btn-ghost btn-small" type="button" data-del="${i}" aria-label="Xoá">✕</button>
         </span>
       </li>`).join('');
-    $('#pf-add').disabled = cands.length >= MAX_CANDS;
-    $('#pf-count').textContent = `${cands.length} / ${MAX_CANDS} người`;
+    $('#pf-count').textContent = `${cands.length} người`;
   }
 
   list.addEventListener('input', (e) => {
@@ -337,7 +340,6 @@ export function initPolls({ toast, esc, downloadCsv }) {
 
   $('#btn-poll-new').addEventListener('click', () => openForm().catch((e) => toast(e.message)));
   $('#pf-add').addEventListener('click', () => {
-    if (cands.length >= MAX_CANDS) return;
     cands.push({ id: newId(), name: '', img: '' });
     renderCands();
     list.querySelector('li:last-child .pc-name')?.focus();
@@ -351,6 +353,7 @@ export function initPolls({ toast, esc, downloadCsv }) {
     const en = $('#pf-title-en').value.trim();
     const maxPicks = Math.floor(Number($('#pf-max').value));
     const topN = Math.floor(Number($('#pf-top').value));
+    const barN = Math.floor(Number($('#pf-bars').value));
     const openAt = $('#pf-open').value ? new Date($('#pf-open').value).getTime() : null;
     const closeAt = $('#pf-close').value ? new Date($('#pf-close').value).getTime() : null;
     const clean = cands.map((c) => ({ ...c, name: c.name.trim() }));
@@ -360,10 +363,9 @@ export function initPolls({ toast, esc, downloadCsv }) {
     if (clean.some((c) => !c.name)) return toast('Còn người chưa có tên / nickname.');
     if (!(maxPicks >= 1 && maxPicks <= clean.length)) return toast(`Số người được chọn phải từ 1 đến ${clean.length}.`);
     if (!(topN >= 1 && topN <= clean.length)) return toast(`Top N phải từ 1 đến ${clean.length}.`);
+    if (!(barN >= 1 && barN <= topN)) return toast(`"Trên bục" phải từ 1 đến ${topN} (không vượt Top N).`);
     if ((openAt === null) !== (closeAt === null)) return toast('Nhập đủ cả giờ mở và giờ đóng (hoặc để trống cả hai).');
     if (openAt !== null && closeAt <= openAt) return toast('Giờ đóng phải sau giờ mở.');
-    const size = clean.reduce((s, c) => s + c.img.length, 0);
-    if (size > 950000) return toast('Tổng dung lượng ảnh quá lớn. Thử ảnh khác hoặc bớt người.');
 
     const old = editing ? polls.find((p) => p.id === editing) : null;
     if (old?.votes > 0) {
@@ -381,12 +383,20 @@ export function initPolls({ toast, esc, downloadCsv }) {
         ids: clean.map((c) => c.id),
         maxPicks,
         topN,
+        barN,
         requireMsnv: $('#pf-msnv').checked,
         openAt: openAt === null ? null : Timestamp.fromMillis(openAt),
         closeAt: closeAt === null ? null : Timestamp.fromMillis(closeAt),
         ...(editing ? {} : { createdAt: serverTimestamp() }),
       }, { merge: true });
-      batch.set(doc(db, 'polls', ref.id, 'media', 'images'), { imgs: Object.fromEntries(clean.filter((c) => c.img).map((c) => [c.id, c.img])) });
+      // ảnh: chia thành nhiều doc, xoá doc ảnh cũ thừa (khi bớt người / bớt ảnh)
+      const chunks = chunkImages(clean.filter((c) => c.img));
+      const names = chunks.map((_, i) => (i ? `images-${i}` : 'images'));
+      chunks.forEach((imgs, i) => batch.set(doc(db, 'polls', ref.id, 'media', names[i]), { imgs }));
+      if (editing) {
+        const media = await getDocs(collection(db, 'polls', ref.id, 'media'));
+        media.docs.filter((d) => d.id.startsWith('images') && !names.includes(d.id)).forEach((d) => batch.delete(d.ref));
+      }
       await batch.commit();
       await syncOnce(ref.id).catch((err) => console.warn('sync', err));
       toast(editing ? 'Đã lưu thay đổi.' : 'Đã tạo cuộc bình chọn.');
@@ -401,6 +411,18 @@ export function initPolls({ toast, esc, downloadCsv }) {
   });
 
   return { load, stopAll };
+}
+
+/** Chia ảnh thành các nhóm, mỗi nhóm ≤ CHUNK_CHARS (luôn có ít nhất 1 nhóm để ghi đè doc images cũ). */
+function chunkImages(list) {
+  const out = [{}];
+  let size = 0;
+  for (const c of list) {
+    if (size + c.img.length > CHUNK_CHARS && size > 0) { out.push({}); size = 0; }
+    out[out.length - 1][c.id] = c.img;
+    size += c.img.length;
+  }
+  return out;
 }
 
 /** Cắt ảnh vuông ở giữa, thu về IMG_SIDE px, JPEG; giảm chất lượng tới khi đủ nhỏ. */

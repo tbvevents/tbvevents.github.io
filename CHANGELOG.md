@@ -5,12 +5,9 @@ Ghi lại các thay đổi đáng chú ý của trang YEP 2026. Mục mới nh�
 ## 2026-12-06
 
 ### Thêm
+- **Bình chọn không giới hạn số người** (bỏ giới hạn 10). Ảnh chia nhiều doc `media/images`, `images-1`…; lưới chờ trên màn hình chính tự thu nhỏ theo số hàng.
+- **"Trên bục"**: admin chọn bao nhiêu người đầu của Top N đứng trên bục có cột ở bảng vinh danh (`barN`, mặc định 3). Hạng 1 ở giữa, toả ra hai bên; cột cao theo số phiếu; hạng từ 4 có huy chương trắng. Không cần publish rules (chỉ sửa comment).
 - **Bình chọn: bật / tắt yêu cầu MSNV** cho từng cuộc (`requireMsnv`, mặc định bật; cuộc cũ coi như bật). Tắt: ai có link / QR cũng bầu được, không có màn nhập MSNV, mỗi máy (uid ẩn danh) 1 phiếu; CSV ghi mã máy. **Cần Publish lại `firestore.rules`** (`voteOk`).
-
-### Sửa
-- Đăng nhập trang Quản trị / mini game trên điện thoại khi mở link từ **Zalo, Messenger…** báo lỗi Firebase "missing initial state" (trình duyệt nhúng chặn cửa sổ đăng nhập Google). Nay hai trang nhận biết trình duyệt nhúng (`assets/js/inapp.js`), hiện hướng dẫn mở bằng Chrome/Safari kèm nút **Mở bằng Chrome** (Android) và **Chép link**, khoá nút đăng nhập Google. Trang Quản trị báo lỗi đăng nhập bằng tiếng Việt. Không cần publish rules.
-
-### Thêm
 - **Sửa phiếu bình chọn**: admin chỉnh tay số phiếu hiển thị của từng người (lưu dạng cộng/trừ `adjust` trong `polls/{id}`, phiếu mới vẫn cộng tiếp), có nút *Về số phiếu thật*; CSV ghi cả số hiển thị, phiếu thật, phần chỉnh.
 - **Màn hình chính (`stage.html`) công khai**, không cần đăng nhập. Máy admin (trang Quản trị đang mở, hoặc stage trên trình duyệt đã đăng nhập admin) tổng hợp phiếu vào `polls/{id}/media/results` (`assets/js/vote/tally.js`); màn hình chỉ đọc doc này, phiếu từng người vẫn chỉ admin đọc. Thêm nút *Chép link màn hình*. Không cần publish lại rules (chỉ sửa comment).
 - **Trang Quản trị** (đổi tên từ "Quản trị mini game"): menu thiết lập bên trái (Nhân viên, Bảng điểm, Câu hỏi Đố vui, Bình chọn, Quản trị viên), nội dung hiện bên phải, nhớ mục bằng `#hash`; trên điện thoại menu thành thanh cuộn ngang. Danh sách bình chọn tự tải khi đăng nhập.
@@ -22,6 +19,8 @@ Ghi lại các thay đổi đáng chú ý của trang YEP 2026. Mục mới nh�
   - Thư viện mới: qrcode-generator 2.0.4 (CDN).
 
 ### Sửa
+- Trang Quản trị chiếm toàn bộ bề ngang màn hình; ô chữ trong các bảng được xuống dòng nên không còn thanh cuộn ngang trên laptop/PC.
+- Đăng nhập trang Quản trị / mini game trên điện thoại khi mở link từ **Zalo, Messenger…** báo lỗi Firebase "missing initial state" (trình duyệt nhúng chặn cửa sổ đăng nhập Google). Nay hai trang nhận biết trình duyệt nhúng (`assets/js/inapp.js`), hiện hướng dẫn mở bằng Chrome/Safari kèm nút **Mở bằng Chrome** (Android) và **Chép link**, khoá nút đăng nhập Google. Trang Quản trị báo lỗi đăng nhập bằng tiếng Việt. Không cần publish rules.
 - Mini game / admin coi phiên đăng nhập ẩn danh (của trang bình chọn) là chưa đăng nhập.
 
 ## 2026-12-05

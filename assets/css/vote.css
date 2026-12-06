@@ -196,6 +196,7 @@
 /* trước giờ mở: lưới ứng viên */
 .st-grid {
   --cols: 5;
+  --rows: 1;
   list-style: none;
   margin: 0;
   padding: 0 0 14vh;
@@ -214,7 +215,7 @@
   animation-delay: var(--d);
 }
 .st-grid .st-ava {
-  width: min(100%, 24vh);
+  width: min(100%, 24vh, calc(36vh / var(--rows, 1)));
   border-radius: 28px;
   border: 6px solid #fff;
   box-shadow: 0 0 0 5px var(--c), 0 18px 40px rgba(20, 40, 80, 0.3);
@@ -409,20 +410,21 @@ body[data-phase='open'] .st-qr b { font-size: 12px; text-align: center; }
   text-shadow: 0 3px 0 var(--ink);
 }
 .st-board-title small { font-size: 0.6em; color: #fff; }
-.st-podium { display: flex; align-items: flex-end; justify-content: center; gap: 2vw; min-height: 0; }
+.st-podium { --cols: 3; display: flex; align-items: flex-end; justify-content: center; gap: min(2vw, calc(8vw / var(--cols))); min-height: 0; }
+/* số cột do admin chọn ("Trên bục"): cột co theo số người, cao theo số phiếu (--h) */
 .st-step {
   display: grid;
   justify-items: center;
   gap: 0.8vh;
-  width: min(22vw, 340px);
+  width: min(22vw, 340px, calc(92vw / var(--cols) - 1vw));
+  min-width: 0;
   text-align: center;
   animation: st-rise 0.9s cubic-bezier(0.34, 1.4, 0.6, 1) backwards;
+  animation-delay: var(--d, 0s);
 }
-.st-step-1 { animation-delay: 0.9s; }
-.st-step-2 { animation-delay: 0.45s; }
 @keyframes st-rise { from { opacity: 0; transform: translateY(40vh); } }
-.st-step .st-ava { width: min(62%, 16vh); border-radius: 50%; border: 6px solid #fff; box-shadow: 0 0 0 5px var(--c), 0 20px 40px rgba(20, 40, 80, 0.35); font-size: 8vh; }
-.st-step-1 .st-ava { width: min(78%, 21vh); }
+.st-step .st-ava { width: min(62%, 14vh); border-radius: 50%; border: 6px solid #fff; box-shadow: 0 0 0 5px var(--c), 0 20px 40px rgba(20, 40, 80, 0.35); font-size: 8vh; }
+.st-step-1 .st-ava { width: min(78%, 18vh); }
 .st-medal {
   display: grid;
   place-items: center;
@@ -438,19 +440,19 @@ body[data-phase='open'] .st-qr b { font-size: 12px; text-align: center; }
 }
 .st-step-2 .st-medal { background: radial-gradient(circle at 35% 30%, #fff, #c9d2dc 60%, #8b97a5); }
 .st-step-3 .st-medal { background: radial-gradient(circle at 35% 30%, #ffe2c4, #d98a4a 60%, #9c5524); }
-.st-step .st-name { font: 900 clamp(16px, 1.8vw, 34px) var(--display); color: #fff; text-shadow: 0 2px 10px rgba(20, 40, 80, 0.5); overflow-wrap: anywhere; }
-.st-score { font: 900 clamp(18px, 2.2vw, 40px) var(--display); color: var(--c-yellow); text-shadow: 0 2px 0 var(--ink); }
+.st-step .st-name { font: 900 clamp(12px, min(1.8vw, calc(9vw / var(--cols))), 34px) var(--display); color: #fff; text-shadow: 0 2px 10px rgba(20, 40, 80, 0.5); overflow-wrap: anywhere; }
+.st-score { font: 900 clamp(13px, min(2.2vw, calc(11vw / var(--cols))), 40px) var(--display); color: var(--c-yellow); text-shadow: 0 2px 0 var(--ink); }
 .st-step small { font-weight: 800; color: #fff; font-size: clamp(12px, 1vw, 18px); }
 .st-block {
   width: 100%;
-  height: 10vh;
+  height: var(--h, 10vh);
   margin-top: 0.6vh;
   border-radius: 18px 18px 0 0;
   background: linear-gradient(180deg, color-mix(in srgb, var(--c) 60%, #fff), var(--c));
   box-shadow: inset 0 -10px 0 rgba(0, 0, 0, 0.12);
 }
-.st-step-1 .st-block { height: 15vh; }
-.st-step-3 .st-block { height: 6vh; }
+.st-step-n .st-ava { width: min(52%, 13vh); border-width: 4px; }
+.st-step-n .st-medal { background: radial-gradient(circle at 35% 30%, #fff, #eef3f8 60%, #c3ccd6); width: 5vh; height: 5vh; font-size: 2.4vh; margin-bottom: -2.8vh; }
 .st-rest {
   list-style: none;
   margin: 0 auto;
@@ -529,5 +531,7 @@ body[data-phase='open'] .st-qr b { font-size: 12px; text-align: center; }
 .pc-name { flex: 1; }
 .pc-tools { display: flex; gap: 4px; }
 .pc-tools .btn-small { padding: 7px 11px; }
-.poll-acts { display: flex; flex-wrap: wrap; gap: 6px; white-space: normal !important; min-width: 320px; }
+#poll-table td { white-space: normal; vertical-align: top; }
+#poll-table td:nth-child(3), #poll-table td:nth-child(4) { white-space: nowrap; }
+.poll-acts { display: flex; flex-wrap: wrap; gap: 6px; white-space: normal !important; min-width: 0; }
 .poll-acts .btn-small { padding: 7px 12px; font-size: 12px; text-decoration: none; }

@@ -143,7 +143,7 @@
           <section class="card mg-card admin-wide">
             <p class="kicker">Bình chọn</p>
             <h2>Cuộc bình chọn trên sân khấu</h2>
-            <p>Mỗi cuộc tối đa 10 người (ảnh + tên/nickname). Người xem quét QR trên <b>Màn hình chính</b>, nhập MSNV (phải có trong danh sách nhân viên; có thể tắt yêu cầu này cho từng cuộc) và chọn; mỗi MSNV (hoặc mỗi máy, nếu tắt MSNV) bầu 1 lần, không sửa được. Màn hình chính tự chuyển: trước giờ mở hiện ảnh + QR → đang mở hiện cột phiếu realtime → hết giờ hiện bảng vinh danh Top N.</p>
+            <p>Mỗi cuộc không giới hạn số người (ảnh + tên/nickname). Người xem quét QR trên <b>Màn hình chính</b>, nhập MSNV (phải có trong danh sách nhân viên; có thể tắt yêu cầu này cho từng cuộc) và chọn; mỗi MSNV (hoặc mỗi máy, nếu tắt MSNV) bầu 1 lần, không sửa được. Màn hình chính tự chuyển: trước giờ mở hiện ảnh + QR → đang mở hiện cột phiếu realtime → hết giờ hiện bảng vinh danh Top N.</p>
             <p class="fine"><b>Màn hình chính công khai</b>: ai có link cũng xem được, không cần đăng nhập. Số phiếu trên màn hình do máy admin tổng hợp, nên <b>trong lúc bình chọn phải có ít nhất một máy đang mở trang Quản trị này</b> (hoặc mở màn hình chính trên trình duyệt đã đăng nhập Gmail admin). <b>Sửa phiếu</b>: chỉnh tay số phiếu hiển thị của từng người.</p>
             <div class="actions">
               <button class="btn btn-small" id="btn-poll-new" type="button">+ Tạo cuộc bình chọn</button>
@@ -151,7 +151,7 @@
             </div>
             <div class="table-wrap">
               <table class="admin-table" id="poll-table" hidden>
-                <thead><tr><th>Tên</th><th>Trạng thái</th><th>Mở</th><th>Đóng</th><th>Chọn</th><th>Top</th><th>Phiếu</th><th></th></tr></thead>
+                <thead><tr><th>Tên</th><th>Trạng thái</th><th>Mở</th><th>Đóng</th><th>Chọn</th><th>Top</th><th>Trên bục</th><th>Phiếu</th><th></th></tr></thead>
                 <tbody></tbody>
               </table>
             </div>
@@ -177,8 +177,9 @@
               <div class="poll-fields">
                 <label>Tên cuộc bình chọn<input id="pf-title-vi" maxlength="80" required placeholder="VD: Trang phục sắc màu nhất" /></label>
                 <label>Tên tiếng Anh (không bắt buộc)<input id="pf-title-en" maxlength="80" placeholder="VD: Most Colorful Outfit" /></label>
-                <label>Mỗi người được chọn tối đa<input id="pf-max" type="number" min="1" max="10" value="1" required /></label>
-                <label>Bảng vinh danh hiện Top<input id="pf-top" type="number" min="1" max="10" value="3" required /></label>
+                <label>Mỗi người được chọn tối đa<input id="pf-max" type="number" min="1" value="1" required /></label>
+                <label>Bảng vinh danh hiện Top<input id="pf-top" type="number" min="1" value="3" required /></label>
+                <label>Trên bục (số người có cột)<input id="pf-bars" type="number" min="1" value="3" required /></label>
                 <label>Mở cổng lúc<input id="pf-open" type="datetime-local" /></label>
                 <label>Đóng cổng lúc<input id="pf-close" type="datetime-local" /></label>
               </div>
@@ -186,7 +187,7 @@
                 <input id="pf-msnv" type="checkbox" checked />
                 <span><b>Yêu cầu nhập MSNV</b><small>Bật: phải nhập đúng MSNV có trong danh sách nhân viên, mỗi MSNV 1 phiếu. Tắt: ai có link / QR cũng bình chọn được, mỗi máy (trình duyệt) 1 phiếu — tab ẩn danh hoặc trình duyệt khác vẫn bầu thêm được, chỉ nên dùng cho bình chọn vui.</small></span>
               </label>
-              <p class="fine">Để trống giờ mở/đóng = chưa lên lịch; có thể bấm <b>Mở ngay</b> trong danh sách khi lên sân khấu. Ảnh tự cắt vuông và thu nhỏ trước khi lưu. Màu của từng người theo thứ tự trong danh sách.</p>
+              <p class="fine">Để trống giờ mở/đóng = chưa lên lịch; có thể bấm <b>Mở ngay</b> trong danh sách khi lên sân khấu. Ảnh tự cắt vuông và thu nhỏ trước khi lưu. Màu của từng người theo thứ tự trong danh sách. <b>Trên bục</b>: bao nhiêu người đầu của Top N đứng trên bục có cột (hạng 1 ở giữa), số còn lại hiện dạng danh sách.</p>
               <p class="fine" id="pf-count"></p>
               <ol class="poll-cands" id="pf-cands"></ol>
               <div class="actions">
