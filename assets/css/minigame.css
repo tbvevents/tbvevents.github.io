@@ -31,6 +31,8 @@
   background: rgba(255, 61, 154, 0.08);
   font-size: 14px !important;
 }
+div.warn { margin: 0 0 14px; }
+div.warn > p { margin: 0 0 4px; font-size: inherit !important; }
 
 /* nhập MSNV */
 .claim-form label { display: block; margin: 8px 0; font-size: 14px; font-weight: 600; color: var(--ink); }

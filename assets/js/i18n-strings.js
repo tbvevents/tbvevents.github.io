@@ -193,6 +193,9 @@ export const S = {
   'mg.quiz.out': ['Hết lượt — mai quay lại', 'No plays left — come back tomorrow'],
   'mg.tile.aria': ['{title} — kỷ lục {best} trên {max}', '{title} — best score {best} out of {max}'],
 
+  'mg.login.openChrome': ['Mở bằng Chrome', 'Open in Chrome'],
+  'mg.login.copyLink': ['Chép link', 'Copy link'],
+  'mg.toast.linkCopied': ['Đã chép link. Dán vào Chrome / Safari để đăng nhập.', 'Link copied. Paste it into Chrome / Safari to sign in.'],
   'mg.toast.popup': ['Trình duyệt chặn cửa sổ đăng nhập. Hãy cho phép popup rồi thử lại.', 'Your browser blocked the sign-in window. Please allow pop-ups and try again.'],
   'mg.toast.domain': ['Tên miền chưa được cấp phép trong Firebase Authentication.', 'This domain isn’t authorised in Firebase Authentication.'],
   'mg.toast.loginFail': ['Đăng nhập không thành công. Vui lòng thử lại.', 'Sign-in failed. Please try again.'],

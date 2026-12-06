@@ -30,6 +30,13 @@
     <section id="a-login" class="card mg-card" hidden>
       <h2>Đăng nhập admin</h2>
       <p>Chỉ email có trong collection <code>admins</code> của Firestore mới dùng được trang này.</p>
+      <div class="warn" id="inapp-warn" hidden>
+        <p>Bạn đang mở trang trong ứng dụng (Zalo, Messenger…). Google không cho đăng nhập ở đây. Hãy bấm <b>⋯</b> và chọn <b>Mở bằng trình duyệt</b> (Chrome/Safari), hoặc dùng nút bên dưới.</p>
+        <div class="actions">
+          <button class="btn btn-small" id="btn-open-chrome" type="button" hidden>Mở bằng Chrome</button>
+          <button class="btn btn-ghost btn-small" id="btn-copy-link" type="button">Chép link</button>
+        </div>
+      </div>
       <button class="btn" id="btn-login" type="button">Đăng nhập bằng Google</button>
     </section>
 

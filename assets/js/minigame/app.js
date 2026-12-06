@@ -5,6 +5,7 @@ import { isConfigured } from '../firebase.js';
 import * as sfx from './sounds.js';
 import { PARTY } from '../world/palette.js';
 import { recoverStale, markFresh } from '../fresh.js';
+import { isInApp, isAndroid, openInBrowser, copyLink } from '../inapp.js';
 
 const $ = (s) => document.querySelector(s);
 const screens = ['config', 'login', 'claim', 'lobby', 'play', 'result'];
@@ -40,7 +41,6 @@ const loaders = {
 
 const now = () => Date.now();
 const isOpen = () => now() >= Date.parse(GAMES.openAt) && now() < Date.parse(GAMES.closeAt);
-const inAppBrowser = /FBAN|FBAV|Instagram|Zalo|Line\/|MicroMessenger|TikTok/i.test(navigator.userAgent);
 
 if (!isConfigured) {
   show('config');
@@ -58,10 +58,24 @@ async function start() {
   let rankedTotal = -1;
 
   $('#close-label').textContent = L(GAMES.closeLabel);
-  if (inAppBrowser) $('#inapp-warn').hidden = false;
+  // trình duyệt nhúng (Zalo, Messenger…): đăng nhập Google không chạy → nhắc mở bằng Chrome/Safari, khoá nút đăng nhập
+  if (isInApp) {
+    $('#inapp-warn').hidden = false;
+    $('#btn-open-chrome').hidden = !isAndroid;
+    $('#btn-login').disabled = true;
+  }
+  $('#btn-open-chrome').addEventListener('click', openInBrowser);
+  $('#btn-copy-link').addEventListener('click', async () => {
+    if (await copyLink()) toast(t('mg.toast.linkCopied'));
+  });
 
   /* ── đăng nhập ── */
   async function doLogin() {
+    if (isInApp) {
+      show('login');
+      $('#inapp-warn').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
     try {
       await api.signIn();
     } catch (err) {

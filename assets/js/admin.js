@@ -5,6 +5,7 @@ import {
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
 import { isConfigured, db } from './firebase.js';
 import { BANK, TOPICS } from './minigame/quiz-bank.js';
+import { isInApp, isAndroid, openInBrowser, copyLink } from './inapp.js';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -28,7 +29,27 @@ if (!isConfigured) {
 async function start() {
   const api = await import('./minigame/api.js');
 
-  $('#btn-login').addEventListener('click', () => api.signIn().catch((e) => toast(e.message)));
+  // trình duyệt nhúng (Zalo, Messenger…): đăng nhập Google không chạy → nhắc mở bằng Chrome/Safari
+  if (isInApp) {
+    $('#inapp-warn').hidden = false;
+    $('#btn-login').disabled = true;
+    $('#btn-open-chrome').hidden = !isAndroid;
+  }
+  $('#btn-open-chrome').addEventListener('click', openInBrowser);
+  $('#btn-copy-link').addEventListener('click', async () => {
+    if (await copyLink()) toast('Đã chép link. Dán vào Chrome / Safari để đăng nhập.');
+  });
+  $('#btn-login').addEventListener('click', async () => {
+    try {
+      await api.signIn();
+    } catch (err) {
+      console.warn(err);
+      if (err.code === 'auth/popup-closed-by-user' || err.code === 'auth/cancelled-popup-request') return;
+      if (err.code === 'auth/popup-blocked') toast('Trình duyệt chặn cửa sổ đăng nhập. Hãy cho phép popup rồi thử lại.');
+      else if (err.code === 'auth/unauthorized-domain') toast('Tên miền chưa được cấp phép trong Firebase Authentication.');
+      else toast('Đăng nhập không thành công. Nếu đang mở trong Zalo/Messenger, hãy mở bằng Chrome/Safari rồi thử lại.');
+    }
+  });
   $('#btn-logout').addEventListener('click', () => api.logOut());
 
   /* ── bình chọn (tải song song; danh sách tự tải khi đã là admin để bắt đầu tổng hợp phiếu) ── */

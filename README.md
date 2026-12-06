@@ -181,6 +181,6 @@ Kiểu Kahoot: BTC tạo cuộc bình chọn (tối đa 10 người, mỗi ngư�
   Rules chặn điểm vượt trần, nộp quá nhanh, sửa tên/MSNV. **BTC nên xác minh Top 10 trước khi trao giải**
   (dùng nút *Loại* trong admin nếu thấy bất thường).
 - Đáp án Đố vui nằm trong code phía trình duyệt nên người rành kỹ thuật vẫn đọc được; giới hạn 3 lượt/ngày và trần điểm hạn chế điều này.
-- Google chặn đăng nhập trong trình duyệt nhúng của Zalo/Messenger; trang sẽ nhắc mở bằng Chrome/Safari.
+- Google chặn đăng nhập trong trình duyệt nhúng của Zalo/Messenger (Firebase báo lỗi "missing initial state"). Mini game và trang Quản trị sẽ nhắc mở bằng Chrome/Safari (nút *Mở bằng Chrome* trên Android, *Chép link*). Gửi link admin cho BTC thì nên mở bằng trình duyệt ngay từ đầu. Trang bình chọn và màn hình chính không cần Gmail nên chạy được trong Zalo.
 - Hạn mức miễn phí: 50.000 lượt đọc, 20.000 lượt ghi mỗi ngày; một lượt chơi tốn 1–2 lượt ghi.
 - Họ tên + MSNV hiển thị công khai trên Top 10 (có thông báo khi đăng nhập). Đặt `GAMES.maskMsnv: true` để che bớt MSNV.
