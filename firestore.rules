@@ -134,5 +134,55 @@ service cloud.firestore {
       allow update: if isAdmin() || (isMe(uid) && !resource.data.get('banned', false) && gameOpen()
         && (isStart() || isSubmit()));
     }
+
+    // ───── Bình chọn ─────
+    // polls/{pid}               { title{vi,en}, candidates:[{id,name}], ids:[id], maxPicks, topN, openAt, closeAt, createdAt }
+    // polls/{pid}/media/images  { imgs: { id: dataURL } }   ảnh ứng viên (tách riêng để doc cấu hình nhẹ)
+    // polls/{pid}/votes/{msnv}  { picks:[id], uid, at }    1 MSNV = 1 phiếu, không sửa / xoá được
+    // polls/{pid}/voters/{uid}  { msnv, at }               1 máy (uid ẩn danh) chỉ bầu bằng 1 MSNV mỗi cuộc
+    // Người bầu đăng nhập ẩn danh (Anonymous Auth); ai bầu ai chỉ admin đọc được.
+    function pollDoc(pid) { return /databases/$(database)/documents/polls/$(pid); }
+
+    match /polls/{pid} {
+      allow get: if true;
+      allow list, create, update, delete: if isAdmin();
+
+      match /media/{doc} {
+        allow read: if true;
+        allow write: if isAdmin();
+      }
+
+      match /votes/{msnv} {
+        allow read, delete: if isAdmin();
+        allow create: if signedIn() && voteOk(pid, msnv);
+      }
+
+      match /voters/{uid} {
+        allow get: if isMe(uid) || isAdmin();
+        allow list, delete: if isAdmin();
+        allow create: if isMe(uid)
+          && request.resource.data.keys().hasOnly(['msnv', 'at'])
+          && request.resource.data.msnv is string
+          && request.resource.data.at == request.time
+          && getAfter(/databases/$(database)/documents/polls/$(pid)/votes/$(request.resource.data.msnv)).data.uid == uid;
+      }
+    }
+
+    // phiếu hợp lệ: trong giờ mở cổng, MSNV có thật, chọn 1..maxPicks ứng viên khác nhau, tạo cùng batch với voters/{uid}
+    function voteOk(pid, msnv) {
+      let p = get(pollDoc(pid)).data;
+      let d = request.resource.data;
+      return d.keys().hasOnly(['picks', 'uid', 'at'])
+        && d.uid == request.auth.uid
+        && d.at == request.time
+        && p.openAt is timestamp && p.closeAt is timestamp
+        && request.time >= p.openAt && request.time < p.closeAt
+        && exists(employeeDoc(msnv))
+        && d.picks is list
+        && d.picks.size() >= 1 && d.picks.size() <= p.maxPicks
+        && d.picks.toSet().size() == d.picks.size()
+        && d.picks.toSet().hasOnly(p.ids)
+        && getAfter(/databases/$(database)/documents/polls/$(pid)/voters/$(request.auth.uid)).data.msnv == msnv;
+    }
   }
 }

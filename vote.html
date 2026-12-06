@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <script>try{var q=new URLSearchParams(location.search).get('lang'),l=(q==='en'||q==='vi')?q:localStorage.getItem('yep2026.lang');if(l==='en'||l==='vi'){document.documentElement.lang=l;document.documentElement.dataset.lang=l}}catch(e){}</script>
+  <title data-i18n="vt.meta.title">Bình chọn · YEP 2026 · Terumo BCT Việt Nam</title>
+  <meta name="robots" content="noindex" />
+  <meta name="theme-color" content="#4fc3f7" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke-width='5' stroke-linecap='round'%3E%3Cpath d='M12 40a20 20 0 0 1 40 0' stroke='%23ff3131'/%3E%3Cpath d='M18 42a14 14 0 0 1 28 0' stroke='%23ffd447'/%3E%3Cpath d='M24 44a8 8 0 0 1 16 0' stroke='%232eb34a'/%3E%3Cpath d='M6 38a26 26 0 0 1 52 0' stroke='%231e88e5'/%3E%3C/g%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;600;700;800&family=Montserrat:ital,wght@0,800;0,900;1,800;1,900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/style.css" />
+  <link rel="stylesheet" href="assets/css/minigame.css" />
+  <link rel="stylesheet" href="assets/css/vote.css" />
+  <script type="module" src="assets/js/i18n.js"></script>
+  <script type="module" src="assets/js/vote/voter.js"></script>
+</head>
+<body class="mg vt">
+  <header class="mg-top">
+    <a class="brand" href="./">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span><strong data-i18n="brand.company">Terumo BCT Việt Nam</strong><small>YEP 2026 · VOTE</small></span>
+    </a>
+    <span class="vt-timer" id="v-timer" hidden></span>
+  </header>
+
+  <main class="mg-main">
+    <!-- đang tải / thông báo (không tìm thấy, chưa mở, đã đóng) -->
+    <section id="v-msg" class="card mg-card vt-msg">
+      <p class="kicker" data-i18n="vt.kicker">Bình chọn · Turn Up The Colors</p>
+      <h2 id="v-msg-title"></h2>
+      <p id="v-msg-text" data-i18n="vt.loading">Đang tải…</p>
+      <p class="vt-count" id="v-msg-count" hidden></p>
+      <ul class="vt-preview" id="v-preview" hidden></ul>
+    </section>
+
+    <!-- nhập MSNV -->
+    <section id="v-msnv" class="card mg-card" hidden>
+      <p class="kicker" data-i18n="vt.kicker">Bình chọn · Turn Up The Colors</p>
+      <h2 class="vt-title"></h2>
+      <form id="v-msnv-form" class="claim-form">
+        <label for="v-msnv-input" data-i18n="vt.msnv.label">Nhập MSNV của bạn để bình chọn</label>
+        <div class="row">
+          <input id="v-msnv-input" autocomplete="off" autocapitalize="characters" inputmode="text" maxlength="20" required placeholder="VD: 12345" data-i18n-attr="placeholder:mg.claim.placeholder" />
+          <button class="btn" type="submit" data-i18n="vt.msnv.next">Tiếp tục</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- chọn ứng viên -->
+    <section id="v-pick" class="vt-pick" hidden>
+      <div class="card mg-card vt-pick-head">
+        <div class="vt-hello">
+          <span id="v-hello"></span>
+          <button class="btn btn-ghost btn-small" id="v-change" type="button" data-i18n="vt.change">Đổi MSNV</button>
+        </div>
+        <h2 class="vt-title"></h2>
+        <p class="vt-rule" id="v-rule"></p>
+      </div>
+      <ul class="vt-grid" id="v-grid"></ul>
+      <div class="vt-bar">
+        <span id="v-picked"></span>
+        <button class="btn" id="v-submit" type="button" disabled data-i18n="vt.submit">Gửi bình chọn</button>
+      </div>
+    </section>
+
+    <!-- đã bình chọn -->
+    <section id="v-done" class="card mg-card vt-done" hidden>
+      <p class="vt-done-icon" aria-hidden="true">✦</p>
+      <h2 data-i18n="vt.done.title">Cảm ơn bạn đã bình chọn!</h2>
+      <p class="vt-title-sm vt-title"></p>
+      <p id="v-done-who" class="fine"></p>
+      <p data-i18n="vt.done.p" id="v-done-label">Lựa chọn của bạn:</p>
+      <ul class="vt-chosen" id="v-done-list"></ul>
+      <p class="fine" data-i18n="vt.done.watch">Theo dõi kết quả trên màn hình sân khấu nhé ✦</p>
+    </section>
+  </main>
+
+  <dialog id="v-confirm" class="rules vt-confirm" aria-labelledby="v-confirm-title">
+    <p class="kicker" data-i18n="vt.kicker">Bình chọn</p>
+    <h2 id="v-confirm-title" data-i18n="vt.confirm.title">Xác nhận bình chọn</h2>
+    <ul class="vt-chosen" id="v-confirm-list"></ul>
+    <p class="warn" data-i18n="vt.confirm.p">Sau khi gửi, bạn không thể thay đổi lựa chọn.</p>
+    <div class="actions">
+      <button class="btn" id="v-yes" type="button" data-i18n="vt.confirm.yes">Gửi</button>
+      <button class="btn btn-ghost" id="v-no" type="button" data-i18n="vt.confirm.no">Chọn lại</button>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

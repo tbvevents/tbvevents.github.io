@@ -1,4 +1,4 @@
-// Trang quản trị: nạp / sửa / xoá nhân viên, gỡ liên kết Gmail ↔ MSNV, loại kết quả, xuất bảng điểm.
+// Trang quản trị: nạp / sửa / xoá nhân viên, gỡ liên kết Gmail ↔ MSNV, loại kết quả, xuất bảng điểm, bình chọn.
 // Quyền admin do firestore.rules kiểm tra (collection admins), trang này chỉ là giao diện.
 import {
   doc, getDoc, getDocs, setDoc, deleteDoc, writeBatch, updateDoc, collection, query, orderBy, serverTimestamp,
@@ -285,6 +285,11 @@ async function start() {
       [['Hạng', 'MSNV', 'Họ tên', 'Hứng lì xì', 'Đố vui', 'Lật thẻ', 'Bắn cung', 'Tổng', 'Cập nhật', 'Bị loại']]
         .concat(scores.map((s, i) => [i + 1, s.msnv, s.name, s.lixi, s.quiz, s.memory, s.archery ?? 0, s.total, fmt(s.updatedAt), s.banned ? 'x' : ''])));
   });
+
+  /* ── bình chọn ── */
+  import('./vote/admin-polls.js')
+    .then((m) => m.initPolls({ toast, esc, downloadCsv }))
+    .catch((err) => { console.warn(err); toast('Không tải được mục Bình chọn: ' + err.message); });
 
   /* ── 4 · ngân hàng câu hỏi ── */
   const counts = Object.entries(TOPICS).map(([k, label]) => `${label} ${BANK.filter((x) => x.t === k).length}`);

@@ -78,12 +78,15 @@ Trong HTML dùng `data-i18n="khoá"` (văn bản), `data-i18n-html` (có thẻ `
 | `assets/js/world/fireworks.js` | Hệ hạt pháo hoa 5 sắc (hiện rõ cả trên nền trời sáng) |
 | `assets/js/firebase.js`, `leaderboard.js` | Kết nối Firestore, Top 10 realtime trên landing page |
 | `minigame.html`, `assets/js/minigame/` | Trang mini game: đăng nhập, nhận MSNV, 4 game |
-| `admin.html`, `assets/js/admin.js` | Nạp / sửa / xoá nhân viên, gỡ liên kết, loại kết quả, xuất CSV |
+| `admin.html`, `assets/js/admin.js` | Nạp / sửa / xoá nhân viên, gỡ liên kết, loại kết quả, xuất CSV, mục Bình chọn (`assets/js/vote/admin-polls.js`) |
+| `vote.html`, `assets/js/vote/voter.js` | Trang bình chọn trên điện thoại (quét QR, nhập MSNV, chọn) |
+| `stage.html`, `assets/js/vote/stage.js` | Màn hình bình chọn trên sân khấu: ảnh + QR → cột liquid realtime → bảng vinh danh |
+| `assets/js/vote/api.js`, `qr.js`, `assets/css/vote.css` | Dữ liệu bình chọn dùng chung, sinh mã QR, giao diện |
 | `firestore.rules` | Luật bảo mật & chống gian lận (dán vào Firebase Console) |
 
 Thêm điểm dừng mới: thêm một `<section data-step>` trong HTML, một phần tử tương ứng trong mảng `STOPS` ở `scene.js` và một nút trong `.journey-nav`.
 
-Thư viện (CDN, phiên bản cố định): three.js 0.170.0, GSAP 3.13.0, @splinetool/viewer 2.0.64 (chỉ tải khi có `splineScene`).
+Thư viện (CDN, phiên bản cố định): three.js 0.170.0, GSAP 3.13.0, @splinetool/viewer 2.0.64 (chỉ tải khi có `splineScene`), qrcode-generator 2.0.4 (mã QR trang bình chọn).
 
 Thêm `?debug` vào URL để truy cập scene qua `window.__yep` trong DevTools.
 
@@ -144,6 +147,30 @@ Sửa `GAMES` trong `config.js` **và** các hàm `gameOpen()`, `maxScore()`, `m
   Mỗi lượt bốc 10 câu, mỗi chủ đề một câu, ưu tiên câu người chơi chưa gặp trên máy đó. Mỗi câu có sẵn bản tiếng Anh (`en`); khi thêm câu mới nên thêm luôn `en`.
 - BTC duyệt toàn bộ kho ở `admin.html` → mục *Ngân hàng câu hỏi* (đáp án đúng tô xanh, xuất CSV được). Sửa câu thì sửa file trên rồi push.
 - Mỗi người chơi Đố vui tối đa **3 lượt/ngày** (giờ VN). Máy chủ (Firestore rules) đếm, lượt được tính ngay khi bắt đầu.
+
+## Bình chọn trên sân khấu
+
+Kiểu Kahoot: BTC tạo cuộc bình chọn (tối đa 10 người, mỗi người có ảnh + tên/nickname), chiếu **Màn hình chính** lên sân khấu, khán giả quét QR bằng điện thoại để bầu.
+
+**Cài đặt thêm (một lần):**
+1. Firebase Console → **Authentication → Sign-in method → Anonymous → Enable** (khán giả không cần Gmail).
+2. Dán lại `firestore.rules` → **Publish**.
+
+**Cách dùng:**
+1. `admin.html` → mục *Bình chọn* → **+ Tạo cuộc bình chọn**: tên (VI, EN tuỳ chọn), số người mỗi khán giả được chọn (1 = chọn 1 người), Top N của bảng vinh danh, giờ mở/đóng (để trống = chưa lên lịch), danh sách người + ảnh (tự cắt vuông, thu nhỏ). Màu mỗi người theo thứ tự trong danh sách.
+2. Bấm **Màn hình chính** → mở `stage.html` trên máy chiếu, đăng nhập Gmail admin, bấm ⛶ (góc dưới trái) để toàn màn hình.
+   - Trước giờ mở: lưới ảnh + tên, QR ở góc dưới phải. **Bấm vào QR để phóng to**; trong đó có *Tải ảnh QR* và *Chia sẻ*.
+   - Đang mở: mỗi người một cột màu dạng chất lỏng, tăng ngay khi có phiếu; số phiếu và % số người đã bầu.
+   - Hết giờ: tự chuyển sang **Bảng vinh danh Top N** (bằng phiếu thì cùng hạng).
+3. Trên sân khấu có thể bấm **Mở ngay** (nhập số phút) / **Đóng ngay** trong danh sách ở admin; màn hình tự đổi theo.
+4. *Xuất CSV*: kết quả + từng phiếu (MSNV, đã chọn ai, lúc nào). *Xoá phiếu*: chạy thử lại từ đầu. *Xoá cuộc*: xoá cả ảnh và phiếu.
+
+**Luật (kiểm tra trong `firestore.rules`):** chỉ nhận phiếu trong giờ mở cổng (theo giờ máy chủ); MSNV phải có trong danh sách nhân viên; mỗi MSNV bầu **1 lần**, không sửa / xoá được; mỗi máy chỉ bầu bằng 1 MSNV cho mỗi cuộc; số người chọn 1..giới hạn, không trùng. Ai bầu ai chỉ admin xem được.
+
+**Lưu ý:**
+- Chỉ dùng MSNV nên người biết MSNV của đồng nghiệp có thể bầu thay; tab ẩn danh / máy khác vẫn bầu thêm được bằng MSNV khác. Phù hợp bình chọn vui, không đủ chặt cho giải thưởng lớn.
+- Hạn mức: mỗi phiếu ~4 lượt đọc + 2 lượt ghi; màn hình chính đọc 1 lượt / phiếu. 1.500 người × 5 cuộc ≈ 30.000 đọc + 15.000 ghi, cộng mini game cùng ngày là sát hạn mức Spark (50k đọc / 20k ghi, reset ~15:00 giờ VN). Theo dõi *Usage* trong Console; cần thì chuyển gói Blaze và đặt budget alert.
+- Ảnh lưu thẳng trong Firestore (`polls/{id}/media/images`, ~30–60KB/ảnh), không dùng Firebase Storage.
 
 ### Giới hạn cần biết
 

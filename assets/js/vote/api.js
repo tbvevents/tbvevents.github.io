@@ -1,0 +1,103 @@
+// Bình chọn: đọc cấu hình cuộc bình chọn, đăng nhập ẩn danh và gửi phiếu.
+// Mọi kiểm tra thật sự (giờ mở cổng, MSNV, số người được chọn, 1 phiếu / MSNV) nằm ở firestore.rules.
+import { getAuth, signInAnonymously, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
+import { doc, getDoc, onSnapshot, writeBatch, serverTimestamp } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
+import { app, db } from '../firebase.js';
+import { VOTE } from '../world/palette.js';
+
+export const auth = getAuth(app);
+
+/** Màu của ứng viên thứ i (theo thứ tự trong cấu hình). */
+export const colorOf = (i) => VOTE[i % VOTE.length];
+
+/** Link bình chọn cho điện thoại (mã QR trỏ tới đây). */
+export const voteUrl = (pid) => new URL(`vote.html?p=${encodeURIComponent(pid)}`, location.href).href;
+
+/** id cuộc bình chọn trong URL (?p=…). */
+export const pidFromUrl = () => new URLSearchParams(location.search).get('p') || '';
+
+/** Đợi Firebase khôi phục phiên đăng nhập; chưa có ai thì đăng nhập ẩn danh. Trả về user. */
+export function ensureUser() {
+  return new Promise((resolve, reject) => {
+    const stop = onAuthStateChanged(auth, (u) => {
+      stop();
+      if (u) resolve(u);
+      else signInAnonymously(auth).then((c) => resolve(c.user), reject);
+    }, reject);
+  });
+}
+
+/** Thời gian còn lại dạng "1:02:03" / "4:05". */
+export function fmtLeft(ms) {
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const ss = String(s % 60).padStart(2, '0');
+  return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
+}
+
+const ms = (ts) => (ts?.toMillis ? ts.toMillis() : null);
+
+/** Chuẩn hoá doc poll: openAt / closeAt thành mili-giây (null nếu chưa đặt). */
+export function normPoll(id, data) {
+  return {
+    id,
+    title: data.title ?? { vi: '', en: '' },
+    candidates: data.candidates ?? [],
+    maxPicks: data.maxPicks ?? 1,
+    topN: data.topN ?? 3,
+    openAt: ms(data.openAt),
+    closeAt: ms(data.closeAt),
+  };
+}
+
+/** Trạng thái theo giờ: 'draft' (chưa đặt giờ) | 'waiting' | 'open' | 'closed'. */
+export function phaseOf(poll, now = Date.now()) {
+  if (!poll.openAt || !poll.closeAt) return 'draft';
+  if (now < poll.openAt) return 'waiting';
+  if (now < poll.closeAt) return 'open';
+  return 'closed';
+}
+
+/** Theo dõi cấu hình cuộc bình chọn (doc nhỏ, không có ảnh). cb(null) nếu không có. */
+export const watchPoll = (pid, cb, onError) =>
+  onSnapshot(doc(db, 'polls', pid), (s) => cb(s.exists() ? normPoll(s.id, s.data()) : null), onError);
+
+/** Ảnh ứng viên: { id: dataURL }. */
+export async function getImages(pid) {
+  const s = await getDoc(doc(db, 'polls', pid, 'media', 'images'));
+  return s.exists() ? s.data().imgs ?? {} : {};
+}
+
+/** MSNV mà máy này đã dùng để bầu trong cuộc này (null nếu chưa bầu). */
+export async function myVote(pid, uid) {
+  const s = await getDoc(doc(db, 'polls', pid, 'voters', uid));
+  return s.exists() ? s.data().msnv : null;
+}
+
+/** Họ tên của MSNV, hoặc null nếu không có trong danh sách. */
+export async function lookupName(msnv) {
+  const s = await getDoc(doc(db, 'employees', msnv));
+  return s.exists() ? s.data().name : null;
+}
+
+/** Gửi phiếu: một batch để rules kiểm tra chéo phiếu (votes/msnv) và máy bầu (voters/uid). */
+export async function castVote(pid, msnv, picks) {
+  const uid = auth.currentUser.uid;
+  const batch = writeBatch(db);
+  batch.set(doc(db, 'polls', pid, 'votes', msnv), { picks, uid, at: serverTimestamp() });
+  batch.set(doc(db, 'polls', pid, 'voters', uid), { msnv, at: serverTimestamp() });
+  await batch.commit();
+}
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+export { esc };
+
+/** Ảnh ứng viên dạng HTML; chưa có ảnh thì hiện chữ cái đầu trên nền màu của người đó. */
+export function avatarHtml(c, i, imgs, cls = 'vt-ava') {
+  const src = imgs[c.id];
+  const initial = esc((c.name || '?').trim().charAt(0).toUpperCase());
+  return src
+    ? `<span class="${cls}" style="--c:${colorOf(i)}"><img src="${src}" alt="" loading="lazy" decoding="async" /></span>`
+    : `<span class="${cls} is-empty" style="--c:${colorOf(i)}" aria-hidden="true">${initial}</span>`;
+}

@@ -15,6 +15,8 @@ export const FIVE = [SAC.tienPhong, SAC.lacQuan, SAC.hoaHop, SAC.kienTao, SAC.th
 export const RAINBOW = ['#ff3131', '#ff8a1f', '#ffd447', '#2eb34a', '#1e88e5', '#9b4dff'];
 /** Thêm hồng + xanh ngọc cho những thứ cần nhiều màu (confetti, bóng bay…). */
 export const PARTY = [...RAINBOW, '#ff3d9a', '#22d3ee'];
+/** 10 màu cho 10 ứng viên trang bình chọn (mỗi người một màu, theo thứ tự admin nhập). */
+export const VOTE = [...PARTY, '#14b8a6', '#6366f1'];
 
 export const INK = '#142850';
 export const WHITE = '#ffffff';

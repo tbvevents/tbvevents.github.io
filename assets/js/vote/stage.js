@@ -1,0 +1,259 @@
+// Màn hình chính trên sân khấu (stage.html?p=<id>), chỉ admin mở được (đọc phiếu là quyền admin).
+// Trước giờ mở: lưới ứng viên + QR. Đang mở: cột "liquid" realtime. Hết giờ: bảng vinh danh Top N.
+import { collection, doc, getDoc, onSnapshot } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
+import { t, tn, L, onLangChange } from '../i18n.js';
+import { isConfigured, db } from '../firebase.js';
+import { recoverStale, markFresh } from '../fresh.js';
+
+const $ = (s) => document.querySelector(s);
+const pid = new URLSearchParams(location.search).get('p') || '';
+
+const toastEl = $('#toast');
+let toastTimer = 0;
+function toast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.add('is-on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove('is-on'), 4200);
+}
+
+function gate(text, login = false) {
+  $('#st-app').hidden = true;
+  $('#st-gate').hidden = false;
+  $('#st-gate-text').removeAttribute('data-i18n');
+  $('#st-gate-text').textContent = text;
+  $('#st-login').hidden = !login;
+}
+
+if (!isConfigured || !pid) gate(t('st.noPoll'));
+else boot().catch(async (err) => {
+  if (await recoverStale(err)) return;
+  console.warn(err);
+  gate(t('vt.err.net'));
+});
+
+async function boot() {
+  const [auth, api, qr] = await Promise.all([import('../minigame/api.js'), import('./api.js'), import('./qr.js')]);
+  markFresh();
+  $('#st-login').addEventListener('click', () => auth.signIn().catch((e) => toast(e.message)));
+
+  let started = false;
+  auth.onUser(async (user) => {
+    if (!user) { gate(t('st.login'), true); return; }
+    const ok = await getDoc(doc(db, 'admins', user.email)).then((s) => s.exists()).catch(() => false);
+    if (!ok) { gate(t('st.denied'), true); return; }
+    if (started) return;
+    started = true;
+    $('#st-gate').hidden = true;
+    $('#st-app').hidden = false;
+    run(api, qr);
+  });
+}
+
+function run(api, qr) {
+  let poll = null;
+  let imgs = {};
+  let counts = {};
+  let ballots = 0;
+  let phase = '';
+  let shapeKey = '';   // đổi khi danh sách ứng viên đổi → dựng lại các khối
+  let votesLoaded = false;
+  let celebrated = false;
+  const url = api.voteUrl(pid);
+
+  api.getImages(pid).then((x) => { imgs = x; shapeKey = ''; draw(); }).catch((e) => console.warn(e));
+
+  api.watchPoll(pid, (p) => {
+    if (!p) { gate(t('vt.notFound')); return; }
+    poll = p;
+    shapeKey = '';
+    draw();
+  }, (err) => { console.warn(err); toast(t('vt.err.net')); });
+
+  // mỗi phiếu: +1 cho từng người được chọn. Đọc 1 lần / phiếu mới (gói Spark: 50k lượt đọc / ngày)
+  onSnapshot(collection(db, 'polls', pid, 'votes'), (snap) => {
+    const c = {};
+    snap.forEach((d) => { for (const id of d.data().picks ?? []) c[id] = (c[id] ?? 0) + 1; });
+    counts = c;
+    ballots = snap.size;
+    votesLoaded = true;
+    update();
+  }, (err) => { console.warn(err); toast(t('vt.err.net')); });
+
+  setInterval(tick, 1000);
+  onLangChange(() => { shapeKey = ''; draw(); });
+
+  /* ── QR ── */
+  const small = $('#st-qr-small');
+  qr.drawQr(small, url, 96).catch((e) => console.warn('QR', e));
+  const big = $('#st-qr-big');
+  $('#st-qr').addEventListener('click', async () => {
+    $('#st-qr-title').textContent = title();
+    $('#st-qr-url').textContent = url;
+    big.showModal();
+    const side = Math.min(innerHeight * 0.62, innerWidth * 0.8, 720);
+    await qr.drawQr($('#st-qr-canvas'), url, Math.round(side)).catch((e) => console.warn('QR', e));
+  });
+  $('#st-qr-close').addEventListener('click', () => big.close());
+  big.addEventListener('click', (e) => { if (e.target === big) big.close(); });
+  $('#st-qr-dl').addEventListener('click', () => qr.downloadQr(url, title()).catch((e) => toast(e.message)));
+  $('#st-qr-share').addEventListener('click', async () => {
+    const r = await qr.shareQr(url, title()).catch((e) => { toast(e.message); return ''; });
+    if (r === 'copied') toast(t('st.copied'));
+  });
+  $('#st-fs').addEventListener('click', () => {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else document.documentElement.requestFullscreen?.().catch(() => {});
+  });
+
+  const title = () => (poll ? L(poll.title) || poll.title.vi : '');
+
+  /** Đồng hồ + đổi màn khi tới giờ mở / đóng. */
+  function tick() {
+    if (!poll) return;
+    const p = api.phaseOf(poll);
+    if (p !== phase) { shapeKey = ''; draw(); return; }
+    status();
+  }
+
+  function status() {
+    const now = Date.now();
+    const s = $('#st-status');
+    s.dataset.phase = phase;
+    s.textContent = phase === 'draft' ? t('st.draft')
+      : phase === 'waiting' ? t('st.waiting', { left: api.fmtLeft(poll.openAt - now) })
+        : phase === 'open' ? t('st.open', { left: api.fmtLeft(poll.closeAt - now) })
+          : t('st.closed');
+    $('#st-total').textContent = tn('st.votes', ballots);
+  }
+
+  /** Dựng lại toàn bộ màn theo trạng thái (chỉ khi cấu hình / trạng thái / ngôn ngữ đổi). */
+  function draw() {
+    if (!poll) return;
+    phase = api.phaseOf(poll);
+    const key = `${phase}|${poll.candidates.map((c) => c.id + c.name).join(',')}|${poll.topN}|${Object.keys(imgs).length}`;
+    status();
+    if (key === shapeKey) return;
+    shapeKey = key;
+    $('#st-title').textContent = title();
+    document.title = `${title()} · YEP 2026`;
+    $('#st-rule').textContent = tn('st.pickRule', poll.maxPicks);
+    $('#st-grid').hidden = !(phase === 'draft' || phase === 'waiting');
+    $('#st-race').hidden = phase !== 'open';
+    $('#st-board').hidden = phase !== 'closed';
+    $('#st-qr').hidden = phase === 'closed';
+    document.body.dataset.phase = phase;
+    if (phase !== 'closed') celebrated = false;
+    if (phase === 'draft' || phase === 'waiting') drawGrid();
+    else if (phase === 'open') { drawRace(); update(); }
+    else drawBoard();
+  }
+
+  function drawGrid() {
+    const ul = $('#st-grid');
+    const n = poll.candidates.length;
+    // 1–5 người: một hàng; 6–10: hai hàng
+    ul.style.setProperty('--cols', String(n <= 5 ? Math.max(n, 1) : Math.ceil(n / 2)));
+    ul.innerHTML = poll.candidates.map((c, i) => `
+      <li style="--c:${api.colorOf(i)};--d:${i * 70}ms">
+        ${api.avatarHtml(c, i, imgs, 'st-ava')}
+        <span class="st-name">${api.esc(c.name)}</span>
+      </li>`).join('');
+  }
+
+  function drawRace() {
+    const ol = $('#st-race');
+    ol.style.setProperty('--n', String(poll.candidates.length));
+    ol.innerHTML = poll.candidates.map((c, i) => `
+      <li class="st-row" data-id="${api.esc(c.id)}" style="--c:${api.colorOf(i)}">
+        <div class="st-who">${api.avatarHtml(c, i, imgs, 'st-ava st-ava-sm')}<span class="st-name">${api.esc(c.name)}</span></div>
+        <div class="st-track">
+          <div class="st-fill" style="--w:0%"><i class="st-wave"></i><i class="st-wave st-wave-2"></i><i class="st-bubbles"></i></div>
+        </div>
+        <div class="st-val"><b data-n="0">0</b><small>0%</small></div>
+      </li>`).join('');
+  }
+
+  /** Cập nhật cột theo số phiếu mới (không dựng lại DOM → hiệu ứng chạy mượt). */
+  function update() {
+    if (!poll) return;
+    status();
+    if (phase === 'closed') { drawBoard(); return; }
+    if (phase !== 'open') return;
+    const max = Math.max(0, ...poll.candidates.map((c) => counts[c.id] ?? 0));
+    for (const row of document.querySelectorAll('.st-row')) {
+      const n = counts[row.dataset.id] ?? 0;
+      const pct = ballots ? Math.round((n / ballots) * 100) : 0;
+      // cột dài nhất chạm 100%, cột có phiếu tối thiểu 4% để vẫn thấy chất lỏng
+      row.querySelector('.st-fill').style.setProperty('--w', `${max ? Math.max(n ? 4 : 0, (n / max) * 100) : 0}%`);
+      row.classList.toggle('is-lead', n > 0 && n === max);
+      row.classList.toggle('has', n > 0);
+      tween(row.querySelector('.st-val b'), n);
+      row.querySelector('.st-val small').textContent = `${pct}%`;
+    }
+  }
+
+  function drawBoard() {
+    const ranked = poll.candidates
+      .map((c, i) => ({ c, i, n: counts[c.id] ?? 0 }))
+      .sort((a, b) => b.n - a.n || a.i - b.i);
+    // hạng theo kiểu thi đấu: bằng phiếu thì cùng hạng
+    ranked.forEach((r, k) => { r.rank = k && r.n === ranked[k - 1].n ? ranked[k - 1].rank : k + 1; });
+    const top = ranked.slice(0, Math.max(1, Math.min(poll.topN, ranked.length)));
+    $('#st-board-top').textContent = t('st.top', { n: top.length });
+    const pct = (n) => (ballots ? `${Math.round((n / ballots) * 100)}%` : '0%');
+    const podium = top.slice(0, 3);
+    // bục 2 – 1 – 3
+    const order = podium.length === 3 ? [podium[1], podium[0], podium[2]] : podium.length === 2 ? [podium[1], podium[0]] : podium;
+    $('#st-podium').innerHTML = order.map((r) => `
+      <div class="st-step st-step-${Math.min(r.rank, 3)}" style="--c:${api.colorOf(r.i)}">
+        <span class="st-medal">${r.rank}</span>
+        ${api.avatarHtml(r.c, r.i, imgs, 'st-ava')}
+        <span class="st-name">${api.esc(r.c.name)}</span>
+        <b class="st-score">${tn('st.pts', r.n)}</b><small>${pct(r.n)}</small>
+        <div class="st-block"></div>
+      </div>`).join('');
+    $('#st-rest').innerHTML = top.slice(3).map((r) => `
+      <li style="--c:${api.colorOf(r.i)}">
+        <span class="st-rank">${r.rank}</span>
+        ${api.avatarHtml(r.c, r.i, imgs, 'st-ava st-ava-sm')}
+        <span class="st-name">${api.esc(r.c.name)}</span>
+        <b>${tn('st.pts', r.n)}</b><small>${pct(r.n)}</small>
+      </li>`).join('');
+    if (votesLoaded && !celebrated) { celebrated = true; confetti(); }
+  }
+}
+
+/** Số chạy từ giá trị cũ tới mới. */
+function tween(el, to) {
+  const from = Number(el.dataset.n) || 0;
+  el.dataset.n = String(to);
+  if (from === to) { el.textContent = String(to); return; }
+  const t0 = performance.now();
+  const step = (now) => {
+    const k = Math.min(1, (now - t0) / 700);
+    el.textContent = String(Math.round(from + (to - from) * (1 - (1 - k) ** 3)));
+    if (k < 1 && el.dataset.n === String(to)) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+  el.closest('.st-row')?.classList.remove('is-bump');
+  void el.offsetWidth;
+  el.closest('.st-row')?.classList.add('is-bump');
+}
+
+function confetti() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const box = document.createElement('div');
+  box.className = 'confetti';
+  const colors = ['#ff3131', '#ff8a1f', '#ffd447', '#2eb34a', '#1e88e5', '#9b4dff', '#ff3d9a', '#22d3ee'];
+  for (let i = 0; i < 140; i++) {
+    const p = document.createElement('i');
+    p.style.left = `${Math.random() * 100}%`;
+    p.style.background = colors[i % colors.length];
+    p.style.animationDuration = `${2.4 + Math.random() * 2.4}s`;
+    p.style.animationDelay = `${Math.random() * 1.2}s`;
+    box.appendChild(p);
+  }
+  document.body.appendChild(box);
+  setTimeout(() => box.remove(), 6500);
+}

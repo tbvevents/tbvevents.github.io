@@ -11,6 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;600;700;800&family=Montserrat:ital,wght@0,800;0,900;1,800;1,900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="assets/css/style.css" />
   <link rel="stylesheet" href="assets/css/minigame.css" />
+  <link rel="stylesheet" href="assets/css/vote.css" />
   <script type="module" src="assets/js/admin.js"></script>
 </head>
 <body class="mg">
@@ -57,6 +58,43 @@
           </div>
         </form>
         <div id="lookup-result"></div>
+      </section>
+
+      <section class="card mg-card admin-wide">
+        <p class="kicker">Bình chọn</p>
+        <h2>Cuộc bình chọn trên sân khấu</h2>
+        <p>Mỗi cuộc tối đa 10 người (ảnh + tên/nickname). Người xem quét QR trên <b>Màn hình chính</b>, nhập MSNV (phải có trong danh sách nhân viên) và chọn; mỗi MSNV bầu 1 lần, không sửa được. Màn hình chính tự chuyển: trước giờ mở hiện ảnh + QR → đang mở hiện cột phiếu realtime → hết giờ hiện bảng vinh danh Top N. <b>Màn hình chính cần đăng nhập Gmail admin.</b></p>
+        <div class="actions">
+          <button class="btn btn-small" id="btn-poll-new" type="button">+ Tạo cuộc bình chọn</button>
+          <button class="btn btn-ghost btn-small" id="btn-poll-load" type="button">Tải danh sách</button>
+        </div>
+        <div class="table-wrap">
+          <table class="admin-table" id="poll-table" hidden>
+            <thead><tr><th>Tên</th><th>Trạng thái</th><th>Mở</th><th>Đóng</th><th>Chọn</th><th>Top</th><th>Phiếu</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <form id="poll-form" class="poll-form" hidden>
+          <h3 id="pf-heading">Tạo cuộc bình chọn</h3>
+          <div class="poll-fields">
+            <label>Tên cuộc bình chọn<input id="pf-title-vi" maxlength="80" required placeholder="VD: Trang phục sắc màu nhất" /></label>
+            <label>Tên tiếng Anh (không bắt buộc)<input id="pf-title-en" maxlength="80" placeholder="VD: Most Colorful Outfit" /></label>
+            <label>Mỗi người được chọn tối đa<input id="pf-max" type="number" min="1" max="10" value="1" required /></label>
+            <label>Bảng vinh danh hiện Top<input id="pf-top" type="number" min="1" max="10" value="3" required /></label>
+            <label>Mở cổng lúc<input id="pf-open" type="datetime-local" /></label>
+            <label>Đóng cổng lúc<input id="pf-close" type="datetime-local" /></label>
+          </div>
+          <p class="fine">Để trống giờ mở/đóng = chưa lên lịch; có thể bấm <b>Mở ngay</b> trong danh sách khi lên sân khấu. Ảnh tự cắt vuông và thu nhỏ trước khi lưu. Màu của từng người theo thứ tự trong danh sách.</p>
+          <p class="fine" id="pf-count"></p>
+          <ol class="poll-cands" id="pf-cands"></ol>
+          <div class="actions">
+            <button class="btn btn-ghost btn-small" id="pf-add" type="button">+ Thêm người</button>
+          </div>
+          <div class="actions">
+            <button class="btn" type="submit">Lưu</button>
+            <button class="btn btn-ghost" id="pf-cancel" type="button">Huỷ</button>
+          </div>
+        </form>
       </section>
 
       <section class="card mg-card admin-wide">

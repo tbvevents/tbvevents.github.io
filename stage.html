@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <script>try{var q=new URLSearchParams(location.search).get('lang'),l=(q==='en'||q==='vi')?q:localStorage.getItem('yep2026.lang');if(l==='en'||l==='vi'){document.documentElement.lang=l;document.documentElement.dataset.lang=l}}catch(e){}</script>
+  <title data-i18n="st.meta.title">Màn hình bình chọn · YEP 2026</title>
+  <meta name="robots" content="noindex" />
+  <meta name="theme-color" content="#4fc3f7" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;600;700;800&family=Montserrat:ital,wght@0,800;0,900;1,800;1,900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/style.css" />
+  <link rel="stylesheet" href="assets/css/minigame.css" />
+  <link rel="stylesheet" href="assets/css/vote.css" />
+  <script type="module" src="assets/js/i18n.js"></script>
+  <script type="module" src="assets/js/vote/stage.js"></script>
+</head>
+<body class="st">
+  <div class="st-bg" aria-hidden="true"><i></i><i></i><i></i></div>
+
+  <!-- chưa đăng nhập admin / không có quyền / thiếu ?p= -->
+  <section id="st-gate" class="card st-gate">
+    <p class="kicker" data-i18n="vt.kicker">Bình chọn · Turn Up The Colors</p>
+    <p id="st-gate-text" data-i18n="vt.loading">Đang tải…</p>
+    <div class="actions"><button class="btn" id="st-login" type="button" hidden data-i18n="st.loginBtn">Đăng nhập Google</button></div>
+  </section>
+
+  <div id="st-app" class="st-app" hidden>
+    <header class="st-head">
+      <div class="st-brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span>YEP 2026 · TURN UP THE COLORS</span>
+      </div>
+      <h1 class="st-title" id="st-title"></h1>
+      <div class="st-meta">
+        <span class="st-pill" id="st-status"></span>
+        <span class="st-pill st-pill-ghost" id="st-rule"></span>
+        <span class="st-pill st-pill-ghost" id="st-total"></span>
+      </div>
+    </header>
+
+    <!-- trước giờ mở: lưới ứng viên -->
+    <ul class="st-grid" id="st-grid" hidden></ul>
+
+    <!-- đang mở: cột liquid realtime -->
+    <ol class="st-race" id="st-race" hidden></ol>
+
+    <!-- đã đóng: bảng vinh danh -->
+    <section class="st-board" id="st-board" hidden>
+      <h2 class="st-board-title"><span data-i18n="st.board">Bảng vinh danh</span> <small id="st-board-top"></small></h2>
+      <div class="st-podium" id="st-podium"></div>
+      <ol class="st-rest" id="st-rest"></ol>
+    </section>
+
+    <!-- mã QR góc dưới: bấm để phóng to -->
+    <button class="st-qr" id="st-qr" type="button" hidden>
+      <canvas id="st-qr-small" aria-hidden="true"></canvas>
+      <span><b data-i18n="st.scan">Quét để bình chọn</b><small data-i18n="st.zoom">Bấm để phóng to</small></span>
+    </button>
+
+    <button class="st-fs" id="st-fs" type="button" data-i18n-attr="title:st.full;aria-label:st.full" title="Toàn màn hình">⛶</button>
+  </div>
+
+  <dialog class="st-qr-big" id="st-qr-big" aria-labelledby="st-qr-title">
+    <h2 id="st-qr-title"></h2>
+    <p class="st-qr-scan" data-i18n="st.scan">Quét để bình chọn</p>
+    <canvas id="st-qr-canvas"></canvas>
+    <p class="st-qr-url" id="st-qr-url"></p>
+    <div class="actions">
+      <button class="btn" id="st-qr-dl" type="button" data-i18n="st.download">Tải ảnh QR</button>
+      <button class="btn btn-ghost" id="st-qr-share" type="button" data-i18n="st.share">Chia sẻ</button>
+      <button class="btn btn-ghost" id="st-qr-close" type="button" data-i18n="st.close">Đóng</button>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

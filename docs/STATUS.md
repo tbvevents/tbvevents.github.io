@@ -1,18 +1,20 @@
 # Trạng thái dự án
 
-_Cập nhật lần cuối: 2026-12-05_
+_Cập nhật lần cuối: 2026-12-06_
 
 ## Đang làm dở
-- (không có) — vừa đổi toàn bộ trang sang concept **Turn Up The Colors · Góp Sắc Thành Xuân**.
+- **Trang bình chọn**: code xong, đã thử giao diện bằng dữ liệu giả. **Chưa chạy thật với Firebase**: chờ bật Anonymous Auth + Publish rules, rồi thử đầu-cuối (tạo cuộc → stage → bầu từ 2–3 điện thoại → đóng → Top N).
 
 ## Hiện trạng
 - Landing page 3D 8 điểm dừng (hero, 4 chương Bản Sắc / Hoà Sắc / Tỏa Sắc / Sắc Xuân, chương trình, mini game, hẹn gặp), Top 10 realtime, nhạc nền, pháo hoa chạm bầu trời.
 - Phân hạng thiết bị `tier-full` / `tier-low` / `lite` (bản `lite` không 3D, nền KV tĩnh); `?lite`, `?3d` để thử.
 - Mini game: 4 game (Hứng sắc màu 64đ [id `lixi`], Đố vui Sắc Xuân 100đ – 3 lượt/ngày, Lật thẻ 100đ, Bắn cung 50đ), đăng nhập Gmail + nhận MSNV.
+- Bình chọn sân khấu: `admin.html` (mục Bình chọn) → `stage.html` (màn hình chính) + `vote.html` (điện thoại, MSNV, đăng nhập ẩn danh).
 - Admin: nạp CSV, sửa/xoá nhân viên, gỡ liên kết, loại kết quả, xuất CSV, duyệt kho câu hỏi, quản lý admin (chỉ admin gốc thêm/xoá).
 - Song ngữ VI/EN cho landing + mini game.
 
 ## Việc gần đây
+- 2026-12-06 Thêm bình chọn sân khấu (`vote.html`, `stage.html`, `assets/js/vote/*`, rules `polls`). Cần bật Anonymous + Publish rules.
 - 2026-12-05 Đổi concept Turn Up The Colors: hệ màu/font, cảnh 3D 4 chương (`chapters.js`), tách `scene.js` + bản `lite`, giao diện mini game. Rules không đổi.
 - 2026-10-30 Bắn cung: âm thanh, camera đuổi mũi tên, giao diện góc nhìn người bắn; thêm game.
 - 2026-10-30 Admin: sửa lỗi `data.has()` → `'addedBy' in data` trong rules (`8d9c656`).
@@ -32,4 +34,5 @@ _Cập nhật lần cuối: 2026-12-05_
 ## Lưu ý triển khai
 - Rules có trần điểm Bắn cung (50) + `minSeconds` 6s: phải **Publish rules trên Firebase Console** nếu chưa làm. (Chưa xác nhận đã publish.) Lần đổi concept này không sửa rules.
 - TODO trong `config.js`: `rsvpUrl` (đang trống → nút đăng ký bị tắt).
+- Bình chọn: bật **Authentication → Anonymous**; publish rules có `polls`. Hạn mức Spark sát nếu 1.500 người × nhiều cuộc cùng ngày mini game.
 - Composite index `scores (total desc, updatedAt asc)` cần có cho Top 10.

@@ -12,7 +12,8 @@ export const auth = getAuth(app);
 const provider = new GoogleAuthProvider();
 provider.setCustomParameters({ prompt: 'select_account' });
 
-export const onUser = (cb) => onAuthStateChanged(auth, cb);
+// trang bình chọn (vote.html) đăng nhập ẩn danh trên cùng tên miền: với mini game / admin coi như chưa đăng nhập
+export const onUser = (cb) => onAuthStateChanged(auth, (u) => cb(u && !u.isAnonymous ? u : null));
 export const signIn = () => signInWithPopup(auth, provider);
 export const logOut = () => {
   try { localStorage.removeItem(MY_MSNV_KEY); } catch { /* bỏ qua */ }

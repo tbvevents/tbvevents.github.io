@@ -2,6 +2,19 @@
 
 Ghi lại các thay đổi đáng chú ý của trang YEP 2026. Mục mới nhất ở trên cùng.
 
+## 2026-12-06
+
+### Thêm
+- **Bình chọn trên sân khấu** (kiểu Kahoot). **Cần bật Authentication → Anonymous và Publish lại `firestore.rules`.**
+  - `admin.html` → mục *Bình chọn*: tạo / sửa nhiều cuộc (≤ 10 người, ảnh + tên/nickname, chọn 1..N người, Top N, giờ mở/đóng), Mở ngay / Đóng ngay, chép link, xuất CSV, xoá phiếu, xoá cuộc. Ảnh tự cắt vuông 360px, lưu trong Firestore.
+  - `stage.html` (màn hình chính, cần Gmail admin): lưới ảnh + QR góc dưới (bấm phóng to, tải PNG, chia sẻ) → cột liquid realtime mỗi người một màu → bảng vinh danh Top N.
+  - `vote.html` (điện thoại, VI/EN): quét QR, nhập MSNV, chọn, xác nhận; gửi rồi không đổi được.
+  - Rules mới: `polls/{id}` (+ `media`, `votes/{msnv}`, `voters/{uid}`): chỉ nhận phiếu trong giờ mở, MSNV có thật, 1 phiếu / MSNV, 1 MSNV / máy / cuộc.
+  - Thư viện mới: qrcode-generator 2.0.4 (CDN).
+
+### Sửa
+- Mini game / admin coi phiên đăng nhập ẩn danh (của trang bình chọn) là chưa đăng nhập.
+
 ## 2026-12-05
 
 ### Thêm
