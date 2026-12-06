@@ -4,6 +4,9 @@ Ghi lại các thay đổi đáng chú ý của trang YEP 2026. Mục mới nh�
 
 ## 2026-12-06
 
+### Thêm
+- **Bình chọn: bật / tắt yêu cầu MSNV** cho từng cuộc (`requireMsnv`, mặc định bật; cuộc cũ coi như bật). Tắt: ai có link / QR cũng bầu được, không có màn nhập MSNV, mỗi máy (uid ẩn danh) 1 phiếu; CSV ghi mã máy. **Cần Publish lại `firestore.rules`** (`voteOk`).
+
 ### Sửa
 - Đăng nhập trang Quản trị / mini game trên điện thoại khi mở link từ **Zalo, Messenger…** báo lỗi Firebase "missing initial state" (trình duyệt nhúng chặn cửa sổ đăng nhập Google). Nay hai trang nhận biết trình duyệt nhúng (`assets/js/inapp.js`), hiện hướng dẫn mở bằng Chrome/Safari kèm nút **Mở bằng Chrome** (Android) và **Chép link**, khoá nút đăng nhập Google. Trang Quản trị báo lỗi đăng nhập bằng tiếng Việt. Không cần publish rules.
 

@@ -138,6 +138,7 @@ service cloud.firestore {
     // ───── Bình chọn ─────
     // polls/{pid}               { title{vi,en}, candidates:[{id,name}], ids:[id], maxPicks, topN, openAt, closeAt, createdAt, adjust? }
     //                           adjust = { id: +/-n } số phiếu admin chỉnh tay
+    //                           requireMsnv = false: không cần MSNV, khoá phiếu là uid ẩn danh (mỗi máy 1 phiếu); thiếu = true
     // polls/{pid}/media/images  { imgs: { id: dataURL } }   ảnh ứng viên (tách riêng để doc cấu hình nhẹ)
     // polls/{pid}/media/results { counts: { id: n }, ballots, real, at }  kết quả công khai cho màn hình chính,
     //                           máy admin đếm phiếu + adjust rồi ghi (người xem không cần đăng nhập)
@@ -171,7 +172,8 @@ service cloud.firestore {
       }
     }
 
-    // phiếu hợp lệ: trong giờ mở cổng, MSNV có thật, chọn 1..maxPicks ứng viên khác nhau, tạo cùng batch với voters/{uid}
+    // phiếu hợp lệ: trong giờ mở cổng, MSNV có thật (hoặc = uid nếu cuộc không yêu cầu MSNV),
+    // chọn 1..maxPicks ứng viên khác nhau, tạo cùng batch với voters/{uid}
     function voteOk(pid, msnv) {
       let p = get(pollDoc(pid)).data;
       let d = request.resource.data;
@@ -180,7 +182,7 @@ service cloud.firestore {
         && d.at == request.time
         && p.openAt is timestamp && p.closeAt is timestamp
         && request.time >= p.openAt && request.time < p.closeAt
-        && exists(employeeDoc(msnv))
+        && (p.get('requireMsnv', true) == false ? msnv == request.auth.uid : exists(employeeDoc(msnv)))
         && d.picks is list
         && d.picks.size() >= 1 && d.picks.size() <= p.maxPicks
         && d.picks.toSet().size() == d.picks.size()

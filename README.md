@@ -159,6 +159,7 @@ Kiểu Kahoot: BTC tạo cuộc bình chọn (tối đa 10 người, mỗi ngư�
 
 **Cách dùng:**
 1. `admin.html` (trang **Quản trị**, menu bên trái) → mục *Bình chọn* → **+ Tạo cuộc bình chọn**: tên (VI, EN tuỳ chọn), số người mỗi khán giả được chọn (1 = chọn 1 người), Top N của bảng vinh danh, giờ mở/đóng (để trống = chưa lên lịch), danh sách người + ảnh (tự cắt vuông, thu nhỏ). Màu mỗi người theo thứ tự trong danh sách.
+   - **Yêu cầu nhập MSNV** (mặc định bật): bật thì phải nhập đúng MSNV có trong danh sách, mỗi MSNV 1 phiếu. Tắt thì ai có link / QR cũng bầu được, mỗi máy (trình duyệt) 1 phiếu: tab ẩn danh / trình duyệt khác vẫn bầu thêm được, chỉ nên dùng cho bình chọn vui.
 2. Bấm **Màn hình chính** → mở `stage.html` trên máy chiếu, bấm ⛶ (góc dưới trái) để toàn màn hình. **Không cần đăng nhập**: ai có link (*Chép link màn hình*) cũng xem được.
    - Số phiếu trên màn hình do **máy admin tổng hợp**: trong lúc bình chọn phải có ít nhất một máy đang mở trang Quản trị (hoặc mở màn hình chính trên trình duyệt đã đăng nhập Gmail admin). Không có máy nào thì màn hình đứng ở số cũ; mở lại trang Quản trị là tự đồng bộ.
    - Trước giờ mở: lưới ảnh + tên, QR ở góc dưới phải. **Bấm vào QR để phóng to**; trong đó có *Tải ảnh QR* và *Chia sẻ*.
@@ -168,7 +169,7 @@ Kiểu Kahoot: BTC tạo cuộc bình chọn (tối đa 10 người, mỗi ngư�
 4. **Sửa phiếu**: nhập số phiếu muốn hiển thị cho từng người (bên cạnh là số phiếu thật). Lưu dạng cộng / trừ so với phiếu thật, nên khi cổng còn mở phiếu mới vẫn cộng tiếp. *Về số phiếu thật* để bỏ chỉnh. Danh sách ghi "✎ đã chỉnh" cho cuộc có chỉnh tay.
 5. *Xuất CSV*: kết quả (số hiển thị, phiếu thật, phần chỉnh tay) + từng phiếu (MSNV, đã chọn ai, lúc nào). *Xoá phiếu*: chạy thử lại từ đầu (xoá cả phần chỉnh tay). *Xoá cuộc*: xoá cả ảnh và phiếu.
 
-**Luật (kiểm tra trong `firestore.rules`):** chỉ nhận phiếu trong giờ mở cổng (theo giờ máy chủ); MSNV phải có trong danh sách nhân viên; mỗi MSNV bầu **1 lần**, không sửa / xoá được; mỗi máy chỉ bầu bằng 1 MSNV cho mỗi cuộc; số người chọn 1..giới hạn, không trùng. Ai bầu ai chỉ admin xem được; màn hình chính chỉ đọc bảng tổng (`polls/{id}/media/results`).
+**Luật (kiểm tra trong `firestore.rules`):** chỉ nhận phiếu trong giờ mở cổng (theo giờ máy chủ); MSNV phải có trong danh sách nhân viên (cuộc tắt MSNV: khoá phiếu là mã máy ẩn danh); mỗi MSNV bầu **1 lần**, không sửa / xoá được; mỗi máy chỉ bầu bằng 1 MSNV cho mỗi cuộc; số người chọn 1..giới hạn, không trùng. Ai bầu ai chỉ admin xem được; màn hình chính chỉ đọc bảng tổng (`polls/{id}/media/results`).
 
 **Lưu ý:**
 - Chỉ dùng MSNV nên người biết MSNV của đồng nghiệp có thể bầu thay; tab ẩn danh / máy khác vẫn bầu thêm được bằng MSNV khác. Phù hợp bình chọn vui, không đủ chặt cho giải thưởng lớn.

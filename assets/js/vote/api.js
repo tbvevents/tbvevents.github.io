@@ -49,6 +49,7 @@ export function normPoll(id, data) {
     openAt: ms(data.openAt),
     closeAt: ms(data.closeAt),
     adjust: data.adjust ?? {},   // { id: số phiếu cộng / trừ tay } do admin chỉnh
+    requireMsnv: data.requireMsnv !== false,   // mặc định bật; tắt = ai cũng bầu được, mỗi máy 1 phiếu
   };
 }
 

@@ -492,7 +492,11 @@ body[data-phase='open'] .st-qr b { font-size: 12px; text-align: center; }
 .poll-form h3 { margin: 0 0 12px; font-family: var(--display); font-weight: 900; color: var(--c-blue); }
 .poll-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px 16px; }
 .poll-fields label { display: grid; gap: 6px; font-size: 13px; font-weight: 700; }
-.poll-form input:not([type='file']) {
+.poll-check { display: flex; align-items: flex-start; gap: 12px; margin: 14px 0 4px; padding: 12px 14px; border-radius: 14px; background: rgba(30, 136, 229, 0.06); cursor: pointer; }
+.poll-form .poll-check input { flex: none; width: 22px; height: 22px; margin: 2px 0 0; padding: 0; accent-color: var(--c-blue); }
+.poll-check span { display: grid; gap: 4px; font-size: 14px; }
+.poll-check small { font-size: 12.5px; line-height: 1.5; color: var(--muted); }
+.poll-form input:not([type='file']):not([type='checkbox']) {
   min-width: 0;
   padding: 10px 14px;
   border-radius: 12px;

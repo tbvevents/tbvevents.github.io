@@ -1,4 +1,5 @@
 // Trang bình chọn trên điện thoại (vote.html?p=<id>): nhập MSNV → chọn 1..N người → xác nhận → không đổi được.
+// Cuộc tắt yêu cầu MSNV (poll.requireMsnv = false): bỏ bước nhập MSNV, mỗi máy (uid ẩn danh) 1 phiếu.
 import { t, tn, L, getLang, onLangChange } from '../i18n.js';
 import { isConfigured } from '../firebase.js';
 import { recoverStale, markFresh } from '../fresh.js';
@@ -87,7 +88,10 @@ async function start() {
     if (poll === null) { if (view !== 'nf') { view = 'nf'; message(t('vt.notFound')); } return; }
     const phase = api.phaseOf(poll);
     const now = Date.now();
-    const key = voted ? 'done' : phase === 'open' ? (msnv ? 'pick' : 'msnv') : phase;
+    // cuộc không yêu cầu MSNV: khoá phiếu là uid ẩn danh của máy (rules kiểm tra), bỏ qua màn nhập MSNV
+    if (!poll.requireMsnv && msnv !== user.uid) { msnv = user.uid; name = ''; picks = []; }
+    else if (poll.requireMsnv && msnv === user.uid) { msnv = ''; name = ''; picks = []; }
+    const key = voted ? 'done' : phase === 'open' ? (msnv ? (poll.requireMsnv ? 'pick' : 'pick-anon') : 'msnv') : phase;
     const timer = $('#v-timer');
     timer.hidden = !(phase === 'open' && !voted);
     if (!timer.hidden) timer.textContent = t('vt.closesIn', { left: api.fmtLeft(poll.closeAt - now) });
@@ -145,7 +149,8 @@ async function start() {
   /* ── bước 2: chọn người ── */
   function renderPick() {
     show('v-pick');
-    $('#v-hello').textContent = t('vt.hello', { name: `${name} · ${msnv}` });
+    $('.vt-hello').hidden = !poll.requireMsnv;
+    if (poll.requireMsnv) $('#v-hello').textContent = t('vt.hello', { name: `${name} · ${msnv}` });
     $('#v-rule').textContent = tn('vt.pick', poll.maxPicks);
     $('#v-grid').innerHTML = poll.candidates.map((c, i) => `
       <li><button type="button" class="vt-cand" data-id="${api.esc(c.id)}" style="--c:${api.colorOf(i)}" aria-pressed="false">
@@ -215,7 +220,7 @@ async function start() {
       else {
         // máy này đã bầu ở tab khác, hoặc MSNV đã được dùng
         const vm2 = await api.myVote(pid, user.uid).catch(() => null);
-        if (vm2) { voted = { msnv: vm2, picks: null }; render(); } else toast(t('vt.err.used'));
+        if (vm2) { voted = { msnv: vm2, picks: null }; render(); } else toast(t(poll.requireMsnv ? 'vt.err.used' : 'vt.err.denied'));
       }
     } finally {
       sending = false;
@@ -227,7 +232,7 @@ async function start() {
   /* ── đã bình chọn ── */
   function renderDone() {
     show('v-done');
-    $('#v-done-who').textContent = t('vt.done.device', { id: voted.msnv });
+    $('#v-done-who').textContent = voted.msnv === user.uid ? t('vt.done.anon') : t('vt.done.device', { id: voted.msnv });
     const has = Boolean(voted.picks?.length);
     $('#v-done-label').hidden = !has;
     $('#v-done-list').innerHTML = has ? chosenHtml(voted.picks) : '';

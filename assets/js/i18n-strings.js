@@ -257,6 +257,8 @@ export const S = {
   'vt.done.p': ['Lựa chọn của bạn:', 'Your choice:'],
   'vt.done.watch': ['Theo dõi kết quả trên màn hình sân khấu nhé ✦', 'Watch the results on the stage screen ✦'],
   'vt.done.device': ['Máy này đã bình chọn bằng MSNV {id}.', 'This device has voted with employee ID {id}.'],
+  'vt.done.anon': ['Máy này đã bình chọn.', 'This device has voted.'],
+  'vt.err.denied': ['Không gửi được phiếu. Vui lòng thử lại hoặc báo BTC.', 'Your vote couldn’t be sent. Please try again or contact the organizers.'],
   'vt.err.used': ['MSNV này đã được dùng để bình chọn — mỗi MSNV chỉ bầu được 1 lần.', 'This employee ID has already voted — each ID can vote only once.'],
   'vt.err.closed': ['Cổng bình chọn không mở vào lúc này.', 'Voting isn’t open right now.'],
   'vt.err.net': ['Có lỗi kết nối. Vui lòng thử lại.', 'Connection error. Please try again.'],

@@ -39,7 +39,7 @@ export function initPolls({ toast, esc, downloadCsv }) {
       const ph = phaseOf(p);
       return `
       <tr>
-        <td><b>${esc(p.title.vi)}</b><br><small>${p.candidates.length} người</small></td>
+        <td><b>${esc(p.title.vi)}</b><br><small>${p.candidates.length} người${p.requireMsnv ? '' : ' · <b>Không cần MSNV</b>'}</small></td>
         <td>${PHASE[ph]}</td><td>${fmtMs(p.openAt)}</td><td>${fmtMs(p.closeAt)}</td>
         <td>${p.maxPicks}</td><td>${p.topN}</td><td><b>${p.votes}</b>${adjusted(p) ? '<br><small>✎ đã chỉnh</small>' : ''}</td>
         <td class="poll-acts">
@@ -149,7 +149,7 @@ export function initPolls({ toast, esc, downloadCsv }) {
       .map(([id, n, s], i) => [i + 1, names.get(id) ?? id, s, n, s - n || '']);
     const slug = p.title.vi.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').replace(/[^a-z0-9]+/gi, '-').toLowerCase();
     downloadCsv(`binh-chon-${slug}-${new Date().toISOString().slice(0, 10)}.csv`,
-      [['KẾT QUẢ', p.title.vi, `${snap.size} phiếu thật`], ['Hạng', 'Ứng viên', 'Số phiếu hiển thị', 'Phiếu thật', 'Chỉnh tay'], ...result, [], ['MSNV', 'Đã chọn', 'Lúc'], ...rows]);
+      [['KẾT QUẢ', p.title.vi, `${snap.size} phiếu thật`], ['Hạng', 'Ứng viên', 'Số phiếu hiển thị', 'Phiếu thật', 'Chỉnh tay'], ...result, [], [p.requireMsnv ? 'MSNV' : 'MSNV / mã máy', 'Đã chọn', 'Lúc'], ...rows]);
   }
 
   /** Xoá toàn bộ phiếu + phần chỉnh tay (để chạy thử lại); `all` = xoá luôn cuộc bình chọn và ảnh. */
@@ -273,6 +273,7 @@ export function initPolls({ toast, esc, downloadCsv }) {
     $('#pf-top').value = p?.topN ?? 3;
     $('#pf-open').value = toInput(p?.openAt);
     $('#pf-close').value = toInput(p?.closeAt);
+    $('#pf-msnv').checked = p ? p.requireMsnv : true;
     let imgs = {};
     if (p) imgs = (await getDoc(doc(db, 'polls', p.id, 'media', 'images'))).data()?.imgs ?? {};
     cands = p ? p.candidates.map((c) => ({ id: c.id, name: c.name, img: imgs[c.id] ?? '' })) : [{ id: newId(), name: '', img: '' }, { id: newId(), name: '', img: '' }];
@@ -380,6 +381,7 @@ export function initPolls({ toast, esc, downloadCsv }) {
         ids: clean.map((c) => c.id),
         maxPicks,
         topN,
+        requireMsnv: $('#pf-msnv').checked,
         openAt: openAt === null ? null : Timestamp.fromMillis(openAt),
         closeAt: closeAt === null ? null : Timestamp.fromMillis(closeAt),
         ...(editing ? {} : { createdAt: serverTimestamp() }),
