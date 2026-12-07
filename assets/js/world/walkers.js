@@ -5,7 +5,7 @@ import { makePerson } from './characters.js';
 import { rand, pick } from './toon.js';
 import { PARTY } from './palette.js';
 
-const ACTS = ['idle', 'idle', 'wave', 'clap', 'dance', 'dance2', 'cheer'];
+const ACTS = ['idle', 'idle', 'idle', 'idle', 'wave', 'clap', 'dance', 'dance2', 'cheer'];
 const TAU = Math.PI * 2;
 const wrap = (a) => a - TAU * Math.floor((a + Math.PI) / TAU);
 

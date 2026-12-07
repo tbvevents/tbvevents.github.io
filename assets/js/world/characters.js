@@ -27,21 +27,25 @@ export function setCharacterDetail({ outline = true, lod = 'auto', near = 30 } =
 const SPH = new THREE.SphereGeometry(1, 14, 10);
 const SPH_S = new THREE.SphereGeometry(1, 7, 5); // khối nhỏ (mắt, tai, khớp, bàn tay): ít mặt hơn
 const SPH_M = new THREE.SphereGeometry(1, 10, 8);
-const CAP = new THREE.SphereGeometry(1, 14, 7, 0, Math.PI * 2, 0, Math.PI * 0.56);
 const BOX = new THREE.BoxGeometry(1, 1, 1);
 const tube = (rt, rb, h, seg = 10) => new THREE.CylinderGeometry(rt, rb, h, seg);
 const lathe = (prof, seg = 12) => new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), seg, Math.PI);
+const ring = (r, t, seg = 24) => new THREE.TorusGeometry(r, t, 4, seg);
 const TAU = Math.PI * 2;
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const smooth = (t) => t * t * (3 - 2 * t);
+const FLAT = [Math.PI / 2, 0, 0]; // xoay vòng xuyến nằm ngang
 
 /* ─────────────── Người: khung xương ───────────────
  * Cả người là MỘT SkinnedMesh + một lớp viền, nên mỗi người chỉ tốn 2 draw call.
  * Màu không nằm trong geometry mà theo "ô màu" (slot): geometry dùng chung giữa những người cùng dáng,
- * mỗi người một bảng màu uPal riêng. Ở khớp (khuỷu, gối, eo, cổ) đỉnh chia trọng số cho hai xương nên gập mềm.
+ * mỗi người một bảng màu uPal riêng. Chất liệu vải (denim, caro, thun) vẽ trong shader theo thuộc tính `pat`.
+ * Ở khớp (khuỷu, gối, eo, cổ) đỉnh chia trọng số cho hai xương nên gập mềm.
  */
 const S = { skin: 0, top: 1, bottom: 2, hair: 3, shoe: 4, white: 5, ink: 6, blush: 7, accent: 8, mouth: 9, iris: 10, lip: 11, shade: 12, hairHi: 13, sole: 14 };
 const NPAL = 15;
+// chất liệu: 0 trơn, 1 denim, 2 caro, 3 vải thun, 4 gấu jean xắn
+const PAT = { plain: 0, denim: 1, plaid: 2, knit: 3, cuff: 4 };
 const B = {
   hips: 1, spine: 2, chest: 3, neck: 4, head: 5, sh: [6, 9], el: [7, 10], hd: [8, 11], th: [12, 15], kn: [13, 16], ft: [14, 17],
   jaw: 18, mouth: 19, lids: 20, gaze: 21, tail: 22,
@@ -49,19 +53,19 @@ const B = {
 const PARENT = [-1, 0, 1, 2, 3, 4, 3, 6, 7, 3, 9, 10, 1, 12, 13, 1, 15, 16, 5, 5, 5, 5, 5];
 const STRIDE = 1.9; // quãng đường của một chu kỳ bước (2 bước), để chân không trượt
 
-// đầu: tâm + bán trục; mặt nằm ở +z
-const HC = [0, 2.3, 0.005];
-const HS = [0.15, 0.185, 0.165];
-const EYE = { x: 0.056, y: 0.012 };
-const MOUTH_Y = -0.09;
+// đầu: tâm + bán trục; mặt nằm ở +z. Đầu ≈ 1/7,5 chiều cao.
+const HC = [0, 2.275, 0.004];
+const HS = [0.132, 0.163, 0.145];
+const EYE = { x: 0.046, y: 0.008 };
+const MOUTH_Y = -0.072;
 
 /** Vị trí các khớp ở tư thế đứng thẳng (toạ độ của cả người), cao ≈ 2,5. Nữ vai hẹp, hông rộng hơn. */
 function rest(gender, hair) {
-  const sw = gender === 'f' ? 0.9 : 1.04;
+  const sw = gender === 'f' ? 0.9 : 1.08;
   const hw = gender === 'f' ? 1.08 : 0.96;
   const ax = 0.29 * sw;
   const lx = 0.11 * hw;
-  const tail = hair === 'ponytail' ? [0, HC[1] + 0.07, -0.165] : hair === 'long' ? [0, HC[1], -0.15] : [0, HC[1], -0.1];
+  const tail = hair === 'ponytail' ? [0, HC[1] + 0.02, -0.15] : hair === 'long' ? [0, HC[1], -0.135] : [0, HC[1], -0.1];
   return {
     sw,
     hw,
@@ -69,7 +73,7 @@ function rest(gender, hair) {
       [0, 0, 0], [0, 1.22, 0], [0, 1.34, 0], [0, 1.68, 0], [0, 2.0, 0], [0, 2.1, 0],
       [-ax, 1.94, 0], [-ax, 1.6, 0], [-ax, 1.31, 0], [ax, 1.94, 0], [ax, 1.6, 0], [ax, 1.31, 0],
       [-lx, 1.18, 0], [-lx, 0.64, 0], [-lx, 0.1, 0], [lx, 1.18, 0], [lx, 0.64, 0], [lx, 0.1, 0],
-      [0, HC[1] + MOUTH_Y - 0.012, 0.14], [0, HC[1] + MOUTH_Y + 0.006, 0.145], [0, HC[1] + EYE.y + 0.037, 0.15], [0, HC[1] + EYE.y, 0.16], tail,
+      [0, HC[1] + MOUTH_Y - 0.01, 0.125], [0, HC[1] + MOUTH_Y + 0.005, 0.13], [0, HC[1] + EYE.y + 0.014, 0.13], [0, HC[1] + EYE.y, 0.14], tail,
     ],
   };
 }
@@ -119,11 +123,14 @@ const _q = new THREE.Quaternion();
 const _e = new THREE.Euler();
 const _p = new THREE.Vector3();
 const _s = new THREE.Vector3();
+const PATTERN = 0.12; // cỡ ô caro (đv)
 /**
- * Thêm một khối vào danh sách: biến đổi, gắn ô màu + xương. bone: số (gắn cứng) hoặc hàm (x, y, z) → [[xương, trọng số], …].
- * Geometry có sẵn thuộc tính slot (tóc có vệt sáng) thì giữ. line = false: không vẽ viền (chi tiết mặt…).
+ * Thêm một khối vào danh sách: biến đổi, gắn ô màu + xương + chất liệu.
+ * bone: số (gắn cứng) hoặc hàm (x, y, z) → [[xương, trọng số], …]. Geometry có sẵn slot (tóc có vệt sáng) thì giữ.
+ * line = false: không vẽ viền (chi tiết mặt…). pat: chất liệu vải (PAT).
+ * puv = toạ độ trải vải: (chu vi quanh trục đứng của khối, độ cao), làm tròn để ô caro khớp ở đường nối sau lưng.
  */
-function part(list, bone, slot, geo, { p = [0, 0, 0], r = [0, 0, 0], s = 1 } = {}, line = true) {
+function part(list, bone, slot, geo, { p = [0, 0, 0], r = [0, 0, 0], s = 1 } = {}, line = true, pat = 0) {
   if (geo === SPH && (typeof s === 'number' ? s : Math.max(...s)) < 0.08) geo = SPH_S;
   const g = geo.clone();
   if (g.attributes.uv) g.deleteAttribute('uv');
@@ -147,138 +154,50 @@ function part(list, bone, slot, geo, { p = [0, 0, 0], r = [0, 0, 0], s = 1 } = {
       });
     }
   }
+  const puv = new Float32Array(n * 2);
+  if (pat) {
+    let rr = 0;
+    for (let i = 0; i < n; i++) rr += Math.hypot(pos.getX(i) - p[0], pos.getZ(i) - p[2]);
+    rr /= n;
+    const k = Math.max(1, Math.round((TAU * rr) / PATTERN)) * PATTERN / TAU;
+    for (let i = 0; i < n; i++) {
+      puv[i * 2] = Math.atan2(pos.getX(i) - p[0], pos.getZ(i) - p[2]) * k;
+      puv[i * 2 + 1] = pos.getY(i);
+    }
+  }
   if (!g.attributes.slot) g.setAttribute('slot', new THREE.BufferAttribute(new Float32Array(n).fill(slot), 1));
+  g.setAttribute('pat', new THREE.BufferAttribute(new Float32Array(n).fill(pat), 1));
+  g.setAttribute('puv', new THREE.BufferAttribute(puv, 2));
   g.setAttribute('skinIndex', new THREE.BufferAttribute(idx, 4));
   g.setAttribute('skinWeight', new THREE.BufferAttribute(wt, 4, true));
   list.push({ g, line });
 }
 
-/** Bản đơn giản (ở xa / máy yếu): khối cầu + ống, mặt chấm. */
-function buildLo({ gender, outfit, hair, glasses }) {
-  const { sw, hw, pos } = rest(gender, hair);
-  const P = [];
-  const add = (bone, slot, geo, tr, line) => part(P, bone, slot, geo, tr, line);
-  const dress = outfit === 'dress';
-  const aodai = outfit === 'aodai';
-  const blazer = outfit === 'blazer';
-  const leg = dress ? S.skin : aodai ? S.white : S.bottom;
-  const lw = aodai ? 1.15 : gender === 'f' ? 0.92 : 1;
+/* ─────────────── Đầu, mặt, tóc ─────────────── */
 
-  // chân + giày
-  for (const k of [0, 1]) {
-    const x = pos[B.th[k]][0];
-    add(B.th[k], leg, SPH, { p: [x, 1.17, 0], s: 0.098 * lw });
-    add(B.th[k], leg, tube(0.098 * lw, 0.076 * lw, 0.54), { p: [x, 0.91, 0] });
-    add(B.kn[k], leg, SPH, { p: [x, 0.64, 0], s: 0.076 * lw });
-    add(B.kn[k], leg, tube(0.075 * lw, 0.058 * lw, 0.5), { p: [x, 0.39, 0] });
-    add(B.ft[k], S.shoe, tube(0.058, 0.062, 0.08), { p: [x, 0.12, 0] });
-    add(B.ft[k], S.shoe, SPH, { p: [x, 0.065, 0.05], s: [0.072, 0.062, 0.145] });
-  }
-
-  // hông
-  add(B.hips, dress ? S.top : leg, SPH, { p: [0, 1.21, 0], s: [0.215 * hw, 0.15, 0.155] });
-  if (dress) {
-    add(B.hips, S.top, tube(0.2 * hw, 0.42, 0.62, 18), { p: [0, 1.04, 0], s: [1, 1, 0.85] });
-    add(B.hips, S.white, new THREE.TorusGeometry(0.42, 0.022, 6, 28), { p: [0, 0.735, 0], r: [Math.PI / 2, 0, 0], s: [1, 0.85, 1] });
-  } else if (aodai) {
-    // hai tà áo dài trước / sau
-    for (const z of [1, -1]) add(B.hips, S.top, BOX, { p: [0, 0.95, z * 0.125], s: [0.3 * hw, 0.8, 0.025] });
-  } else {
-    add(B.hips, S.shoe, tube(0.207 * hw, 0.207 * hw, 0.05), { p: [0, 1.33, 0], s: [1, 1, 0.75] }); // thắt lưng
-  }
-
-  // thân
-  add(B.spine, S.top, tube(0.215 * sw, 0.2 * hw, 0.38), { p: [0, 1.52, 0], s: [1, 1, 0.74] });
-  add(B.chest, S.top, tube(0.255 * sw, 0.218 * sw, 0.3), { p: [0, 1.83, 0], s: [1, 1, 0.72] });
-  add(B.chest, S.top, SPH, { p: [0, 1.965, 0], s: [0.285 * sw, 0.085, 0.185] });
-  if (gender === 'f' && !blazer) add(B.chest, S.top, SPH, { p: [0, 1.81, 0.085], s: [0.19 * sw, 0.085, 0.1] });
-  if (blazer) {
-    add(B.chest, S.white, BOX, { p: [0, 1.86, 0.168], r: [-0.1, 0, 0], s: [0.11, 0.26, 0.02] }, false);
-    add(B.chest, S.accent, BOX, { p: [0, 1.83, 0.181], r: [-0.1, 0, 0], s: [0.04, 0.22, 0.012] }, false);
-    for (const sx of [-1, 1]) add(B.chest, S.top, BOX, { p: [sx * 0.07, 1.86, 0.174], r: [-0.1, 0, sx * 0.35], s: [0.035, 0.3, 0.02] }, false);
-  } else if (outfit === 'shirt') {
-    add(B.chest, S.white, BOX, { p: [0, 1.82, 0.168], s: [0.03, 0.3, 0.012] }, false);
-  }
-
-  // cổ + cổ áo
-  add(B.neck, S.skin, tube(0.056, 0.062, 0.16), { p: [0, 2.07, 0] });
-  if (aodai) add(B.neck, S.top, tube(0.07, 0.072, 0.09), { p: [0, 2.03, 0] });
-  else if (!dress) add(B.neck, S.white, tube(0.072, 0.09, 0.06), { p: [0, 2.0, 0] });
-
-  // đầu + mặt
-  const H = B.head;
-  add(H, S.skin, SPH, { p: [0, 2.3, 0], s: [0.158, 0.19, 0.172] });
-  add(H, S.skin, SPH, { p: [0, 2.21, 0.035], s: [0.12, 0.1, 0.12] });
-  for (const sx of [-1, 1]) {
-    add(H, S.skin, SPH, { p: [sx * 0.158, 2.29, -0.005], s: [0.028, 0.045, 0.022] });
-    add(H, S.ink, SPH, { p: [sx * 0.058, 2.315, 0.152], s: [0.021, 0.029, 0.012] }, false);
-    add(H, S.white, SPH, { p: [sx * 0.058 + 0.007, 2.326, 0.163], s: 0.007 }, false);
-    add(H, S.hair, BOX, { p: [sx * 0.06, 2.372, 0.158], r: [0, 0, -sx * 0.12], s: [0.055, 0.012, 0.01] }, false);
-    add(H, S.blush, SPH, { p: [sx * 0.095, 2.25, 0.135], s: [0.03, 0.017, 0.01] }, false);
-  }
-  add(H, S.skin, SPH, { p: [0, 2.27, 0.172], s: [0.022, 0.03, 0.022] }, false);
-  add(H, S.mouth, new THREE.TorusGeometry(0.028, 0.007, 4, 10, Math.PI), { p: [0, 2.222, 0.158], r: [0, 0, Math.PI] }, false);
-  if (glasses) {
-    for (const sx of [-1, 1]) add(H, S.ink, new THREE.TorusGeometry(0.036, 0.0065, 4, 14), { p: [sx * 0.058, 2.315, 0.17] }, false);
-    add(H, S.ink, BOX, { p: [0, 2.322, 0.175], s: [0.045, 0.008, 0.008] }, false);
-  }
-
-  // tóc: lớp chỏm chung + kiểu riêng
-  add(H, S.hair, CAP, { p: [0, 2.32, -0.012], r: [-0.45, 0, 0], s: [0.172, 0.2, 0.188] });
-  if (hair === 'short' || hair === 'side' || hair === 'ponytail' || hair === 'bun') add(H, S.hair, SPH, { p: [0, 2.27, -0.06], s: [0.155, 0.15, 0.13] });
-  if (hair === 'side') add(H, S.hair, SPH, { p: [0.05, 2.41, 0.12], r: [0, 0, 0.25], s: [0.12, 0.04, 0.06] });
-  if (hair === 'bob' || hair === 'long') add(H, S.hair, SPH, { p: [0, 2.27, -0.04], s: [0.188, 0.17, 0.17] });
-  if (hair === 'long') add(H, S.hair, SPH, { p: [0, 2.1, -0.1], s: [0.17, 0.26, 0.08] });
-  if (hair === 'ponytail') {
-    add(H, S.accent, SPH, { p: [0, 2.36, -0.19], s: 0.035 });
-    add(H, S.hair, new THREE.CapsuleGeometry(0.05, 0.22, 4, 8), { p: [0, 2.2, -0.23], r: [0.3, 0, 0] });
-  }
-  if (hair === 'bun') add(H, S.hair, SPH, { p: [0, 2.5, -0.1], s: 0.085 });
-
-  // tay: vai → khuỷu → bàn tay
-  const sleeve = blazer || aodai;
-  for (const k of [0, 1]) {
-    const sx = k ? 1 : -1;
-    const x = pos[B.sh[k]][0];
-    const up = dress ? S.skin : S.top;
-    const lo = sleeve ? S.top : S.skin;
-    add(B.sh[k], S.top, SPH, { p: [x, 1.94, 0], s: 0.078 });
-    add(B.sh[k], up, tube(0.066, 0.058, 0.34), { p: [x, 1.77, 0] });
-    if (!sleeve && !dress) add(B.sh[k], S.top, tube(0.072, 0.068, 0.12), { p: [x, 1.66, 0] }); // tay áo xắn
-    add(B.el[k], lo, SPH, { p: [x, 1.6, 0], s: 0.058 });
-    add(B.el[k], lo, tube(0.056, 0.045, 0.28), { p: [x, 1.45, 0] });
-    if (blazer) add(B.el[k], S.white, tube(0.05, 0.05, 0.03), { p: [x, 1.315, 0] });
-    add(B.hd[k], S.skin, SPH, { p: [x, 1.245, 0.005], s: [0.04, 0.068, 0.055] });
-    add(B.hd[k], S.skin, SPH, { p: [x - sx * 0.005, 1.275, 0.045], s: [0.017, 0.034, 0.017] });
-  }
-
-  return { geo: mergeGeometries(P.map((q) => q.g)), lineParts: P.filter((q) => q.line).map((q) => q.g), hull: null };
-}
-
-/* ─────────────── Bản chi tiết: đầu nắn, mặt hoạt hình 3D, tóc chia lọn ─────────────── */
-
-/** Nắn một điểm trên cầu đơn vị thành đầu người: hàm dưới thon, cằm, gò má, mặt phẳng hơn, gáy tròn. */
-function sculpt(ux, uy, uz, out) {
+/** Nắn một điểm trên cầu đơn vị thành đầu người: hàm (nam vuông hơn), cằm, gò má, trán phẳng, gáy tròn. */
+function sculpt(ux, uy, uz, out, jaw = 0.15) {
   const low = Math.max(0, -uy);
-  let x = ux * (0.94 - 0.17 * low * low);
+  let x = ux * (0.94 - jaw * low * low);
   let z = uz;
   if (z > 0) {
     z *= 1 - 0.05 * low;
-    if (z > 0.55) z = 0.55 + (z - 0.55) * 0.8;
-    if (uy < -0.55) z += 0.07 * (-uy - 0.55) * uz; // cằm
-    x *= 1 + 0.06 * Math.exp(-((uy + 0.3) ** 2) / 0.04) * uz; // gò má
+    if (z > 0.55) z = 0.55 + (z - 0.55) * 0.78;
+    if (uy < -0.55) z += 0.06 * (-uy - 0.55) * uz; // cằm
+    x *= 1 + 0.05 * Math.exp(-((uy + 0.2) ** 2) / 0.04) * uz; // gò má
   } else z *= 1.05 - 0.15 * low;
   out[0] = x * HS[0];
   out[1] = uy * HS[1];
   out[2] = z * HS[2];
 }
-function headGeo(seg) {
+const JAW = { m: 0.08, f: 0.16 };
+function headGeo(seg, gender) {
   const g = new THREE.SphereGeometry(1, seg, Math.round(seg * 0.75));
   g.rotateY(-Math.PI / 2); // đường nối ra sau gáy
   const p = g.attributes.position;
   const o = [0, 0, 0];
   for (let i = 0; i < p.count; i++) {
-    sculpt(p.getX(i), p.getY(i), p.getZ(i), o);
+    sculpt(p.getX(i), p.getY(i), p.getZ(i), o, JAW[gender]);
     p.setXYZ(i, o[0], o[1], o[2]);
   }
   return smoothNormals(g);
@@ -314,10 +233,10 @@ function lockGeo(pts, w, th, { seg = 6, rad = 5, taper = 0.85 } = {}) {
 
 // chân tóc theo hướng quanh đầu: [a, y] với a = 0 trước mặt … 1 sau gáy, y = độ cao (cầu đơn vị)
 const HAIRLINE = {
-  short: [[0, 0.6], [0.3, 0.45], [0.42, 0.12], [0.55, 0.0], [0.75, -0.4], [1, -0.64]],
-  ponytail: [[0, 0.58], [0.3, 0.42], [0.42, 0.12], [0.55, 0.05], [0.8, -0.42], [1, -0.6]],
-  bob: [[0, 0.58], [0.2, 0.4], [0.32, -0.55], [0.5, -0.72], [1, -0.7]],
-  long: [[0, 0.58], [0.2, 0.4], [0.3, -0.7], [0.5, -0.8], [1, -0.8]],
+  short: [[0, 0.56], [0.28, 0.42], [0.4, 0.12], [0.5, -0.08], [0.58, 0.02], [0.75, -0.4], [1, -0.62]],
+  ponytail: [[0, 0.62], [0.28, 0.44], [0.4, 0.1], [0.55, 0.0], [0.8, -0.42], [1, -0.6]],
+  bob: [[0, 0.56], [0.2, 0.42], [0.32, -0.6], [0.5, -0.78], [1, -0.78]],
+  long: [[0, 0.56], [0.2, 0.42], [0.3, -0.7], [0.5, -0.8], [1, -0.8]],
 };
 HAIRLINE.side = HAIRLINE.short;
 HAIRLINE.bun = HAIRLINE.ponytail;
@@ -330,32 +249,35 @@ function lineAt(tab, a) {
   return tab[tab.length - 1][1];
 }
 
-/** Lớp tóc ôm đầu: gờ lọn chạy từ đỉnh xuống (đỉnh gờ sáng hơn), cắt theo chân tóc của từng kiểu. */
-function hairShell(style) {
-  const g = new THREE.SphereGeometry(1, 42, 20, 0, TAU, 0, Math.PI * 0.82);
+/**
+ * Lớp tóc ôm đầu, cắt theo chân tóc của từng kiểu. Nam: hai bên tỉa sát, đỉnh dày; nữ: dày đều, đuôi xoè.
+ * Bản chi tiết có gờ sợi mảnh, đỉnh gờ sáng hơn.
+ */
+function hairShell(style, hi, male) {
+  const g = new THREE.SphereGeometry(1, hi ? 48 : 16, hi ? 22 : 9, 0, TAU, 0, Math.PI * 0.82);
   g.rotateY(-Math.PI / 2);
   const p = g.attributes.position;
   const n = p.count;
   const keep = new Uint8Array(n);
   const slot = new Float32Array(n);
   const tab = HAIRLINE[style] || HAIRLINE.short;
-  const flare = style === 'bob' ? 0.16 : style === 'long' ? 0.1 : 0;
-  const N = style === 'short' || style === 'side' ? 12 : 14;
+  const flare = style === 'bob' ? 0.14 : style === 'long' ? 0.08 : 0;
+  const N = male ? 22 : 26;
   for (let i = 0; i < n; i++) {
     const x = p.getX(i);
     const y = p.getY(i);
     const z = p.getZ(i);
     const az = Math.atan2(x, z);
-    keep[i] = y >= lineAt(tab, Math.abs(az) / Math.PI) - 0.02 ? 1 : 0;
-    const ridge = 0.5 + 0.5 * Math.cos(az * N + (style === 'side' ? y * 1.6 : 0));
+    const yl = lineAt(tab, Math.abs(az) / Math.PI);
+    keep[i] = y >= yl - 0.02 ? 1 : 0;
+    const edge = 0.25 + 0.75 * smooth(clamp01((y - yl) / 0.3)); // mỏng dần ở chân tóc, không thành gờ mũ
+    const thick = edge * (male ? 0.03 + 0.07 * smooth(clamp01((y - 0.05) / 0.7)) + (style === 'short' ? 0.07 : 0.035) * Math.max(0, y) * Math.max(0, z) : 0.075);
+    const ridge = hi ? 0.5 + 0.5 * Math.cos(az * N + (style === 'side' ? y * 1.6 : 0)) : 0;
     const fade = clamp01((0.97 - y) * 4);
-    let r = 1 + 0.028 * ridge * fade;
+    let r = 1 + thick + 0.06 * Math.max(0, -z) + 0.012 * ridge * fade; // gáy đầu nắn phình ra sau nên tóc dày hơn ở đó
     r *= 1 + flare * Math.max(0, -y) ** 1.5;
-    if (style === 'short') r *= 1 + 0.07 * Math.max(0, y) * Math.max(0, z);
-    if (style === 'side') r *= 1 + 0.05 * Math.max(0, y) * Math.max(0, z);
-    p.setXYZ(i, x * r * 0.163, y * r * 0.2, z * r * 0.18);
-    const sheen = y > 0.42 && y < 0.62 && z > 0.15;
-    slot[i] = ridge * fade > 0.62 || (sheen && ridge > 0.3) ? S.hairHi : S.hair;
+    p.setXYZ(i, x * r * HS[0], y * r * HS[1], z * r * HS[2]);
+    slot[i] = ridge * fade > 0.75 && y > 0.25 ? S.hairHi : S.hair;
   }
   const src = g.index.array;
   const idx = [];
@@ -364,6 +286,26 @@ function hairShell(style) {
   g.setAttribute('slot', new THREE.BufferAttribute(slot, 1));
   return smoothNormals(g);
 }
+
+/** Búi tóc: cầu có gờ xoắn. */
+function hairBun(hi) {
+  const g = new THREE.SphereGeometry(0.06, hi ? 18 : 8, hi ? 10 : 6);
+  const p = g.attributes.position;
+  const slot = new Float32Array(p.count);
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i);
+    const y = p.getY(i);
+    const z = p.getZ(i);
+    const ridge = hi ? 0.5 + 0.5 * Math.cos(Math.atan2(x, y) * 6 + z * 70) : 0;
+    const r = 1 + 0.05 * ridge;
+    p.setXYZ(i, x * r, y * r, z * r * 0.8);
+    slot[i] = ridge > 0.7 ? S.hairHi : S.hair;
+  }
+  g.setAttribute('slot', new THREE.BufferAttribute(slot, 1));
+  return smoothNormals(g);
+}
+
+/* ─────────────── Thân, trang phục ─────────────── */
 
 const profR = (prof, y) => {
   for (let i = 0; i < prof.length - 1; i++) {
@@ -375,247 +317,307 @@ const profR = (prof, y) => {
 };
 const scaleR = (prof, k, add = 0) => prof.map(([r, y]) => [r ? r * k + add : 0, y]);
 
-// thân trên (bán kính theo độ cao), nam / nữ
-const TORSO_M = [[0.2, 1.28], [0.2, 1.42], [0.215, 1.56], [0.245, 1.72], [0.258, 1.84], [0.245, 1.93], [0.17, 1.99], [0.07, 2.02], [0, 2.025]];
+// bán kính theo độ cao (dẹt trục z 0,7)
+const TORSO_M = [[0.205, 1.28], [0.205, 1.42], [0.22, 1.56], [0.252, 1.72], [0.268, 1.84], [0.258, 1.93], [0.18, 1.99], [0.07, 2.02], [0, 2.025]];
 const TORSO_F = [[0.19, 1.28], [0.163, 1.44], [0.178, 1.58], [0.215, 1.74], [0.225, 1.84], [0.212, 1.93], [0.15, 1.99], [0.065, 2.02], [0, 2.025]];
 const HIPS = [[0, 1.04], [0.13, 1.06], [0.195, 1.13], [0.212, 1.22], [0.205, 1.33]];
 const LEG_SKIN = [[0, 1.22], [0.085, 1.2], [0.092, 1.1], [0.085, 0.95], [0.068, 0.74], [0.06, 0.64], [0.066, 0.52], [0.058, 0.38], [0.04, 0.2], [0.036, 0.12], [0, 0.1]];
 const LEG_PANTS = [[0, 1.22], [0.1, 1.2], [0.104, 1.1], [0.095, 0.92], [0.082, 0.7], [0.078, 0.6], [0.076, 0.45], [0.073, 0.25], [0.074, 0.13], [0.06, 0.11], [0, 0.1]];
+const LEG_JEANS = [[0, 1.22], [0.103, 1.2], [0.107, 1.1], [0.098, 0.92], [0.085, 0.7], [0.081, 0.6], [0.08, 0.45], [0.079, 0.3], [0.082, 0.19], [0.072, 0.17], [0, 0.16]];
 const LEG_WIDE = [[0, 1.22], [0.11, 1.2], [0.112, 1.0], [0.104, 0.7], [0.1, 0.4], [0.102, 0.15], [0.08, 0.12], [0, 0.11]];
-const ARM = [[0, 1.99], [0.045, 1.985], [0.064, 1.95], [0.063, 1.86], [0.057, 1.72], [0.049, 1.6], [0.05, 1.52], [0.045, 1.42], [0.035, 1.32], [0.03, 1.29], [0, 1.28]];
-const SLEEVE_S = [[0.03, 2.0], [0.066, 1.985], [0.078, 1.95], [0.075, 1.85], [0.071, 1.7]];
-const SLEEVE_L = [[0.03, 2.0], [0.066, 1.985], [0.079, 1.95], [0.075, 1.85], [0.068, 1.72], [0.061, 1.6], [0.059, 1.5], [0.054, 1.4], [0.05, 1.335]];
-const SKIRT = [[0.17, 1.42], [0.205, 1.3], [0.27, 1.1], [0.35, 0.9], [0.41, 0.76], [0.415, 0.74]];
-const NECK = [[0, 1.95], [0.058, 1.96], [0.055, 2.06], [0.058, 2.16], [0, 2.2]];
+const ARM = [[0, 1.965], [0.045, 1.958], [0.062, 1.93], [0.063, 1.86], [0.057, 1.72], [0.049, 1.6], [0.05, 1.52], [0.045, 1.42], [0.035, 1.32], [0.03, 1.29], [0, 1.28]];
+const SLEEVE_TEE = [[0, 1.968], [0.06, 1.96], [0.078, 1.928], [0.08, 1.85], [0.078, 1.72]];
+const SLEEVE_S = [[0, 1.968], [0.062, 1.96], [0.076, 1.93], [0.075, 1.85], [0.071, 1.72]];
+const SLEEVE_ROLL = [[0, 1.968], [0.062, 1.96], [0.077, 1.93], [0.075, 1.85], [0.069, 1.72], [0.063, 1.6]];
+const SLEEVE_L = [[0, 1.968], [0.062, 1.96], [0.077, 1.93], [0.075, 1.85], [0.068, 1.72], [0.061, 1.6], [0.059, 1.5], [0.054, 1.4], [0.05, 1.335]];
+const SKIRT_PARTY = [[0.17, 1.42], [0.205, 1.3], [0.27, 1.1], [0.35, 0.9], [0.41, 0.76], [0.415, 0.74]];
+const SKIRT_SUN = [[0.165, 1.42], [0.2, 1.3], [0.235, 1.1], [0.27, 0.85], [0.295, 0.62], [0.297, 0.6]];
+const SKIRT_MIDI = [[0.19, 1.36], [0.214, 1.25], [0.24, 1.05], [0.262, 0.8], [0.272, 0.58], [0.274, 0.56]];
+const NECK = [[0, 1.95], [0.054, 1.96], [0.05, 2.06], [0.052, 2.16], [0, 2.2]];
 
-function buildHi({ gender, outfit, hair, glasses }) {
+// trang phục → áo + phần dưới
+const OUTFITS = {
+  tee: { top: 'tee', bottom: 'jeans' },
+  plaid: { top: 'plaid', bottom: 'jeans' },
+  blouse: { top: 'blouse', bottom: 'jeans' },
+  shirt: { top: 'shirt', bottom: 'trousers' },
+  blazer: { top: 'blazer', bottom: 'trousers' },
+  sundress: { top: 'sundress', bottom: 'legs' },
+  skirt: { top: 'teeIn', bottom: 'skirt' },
+  dress: { top: 'dress', bottom: 'legs' },
+  aodai: { top: 'aodai', bottom: 'wide' },
+};
+
+/** Dựng geometry một dáng người. hi = bản chi tiết (ở gần); bản đơn giản cùng tỉ lệ, bỏ chi tiết nhỏ. */
+function buildShape({ gender, outfit, hair, glasses, shoe }, hi) {
   const { hw, pos } = rest(gender, hair);
   const P = [];
-  const add = (bone, slot, geo, tr, line) => part(P, bone, slot, geo, tr, line);
+  const add = (bone, slot, geo, tr, line = true, pat = 0) => part(P, bone, slot, geo, tr, line, pat);
   const f = gender === 'f';
-  const dress = outfit === 'dress';
-  const aodai = outfit === 'aodai';
-  const blazer = outfit === 'blazer';
-  const leg = dress ? S.skin : aodai ? S.white : S.bottom;
+  const { top, bottom } = OUTFITS[outfit] || OUTFITS.tee;
+  const LS = hi ? 14 : 8;
+  const RS = hi ? 10 : 6;
   const H = B.head;
   const hc = (x, y, z) => [HC[0] + x, HC[1] + y, HC[2] + z];
+  const legSlot = bottom === 'legs' || bottom === 'skirt' ? S.skin : bottom === 'wide' ? S.white : S.bottom;
+  const jeans = bottom === 'jeans';
 
   // ── chân + giày
   for (const k of [0, 1]) {
+    const sx = k ? 1 : -1;
     const x = pos[B.th[k]][0];
     const w = chainW([[B.ft[k], 0.1], [B.kn[k], 0.18], [B.kn[k], 0.56], [B.th[k], 0.72]]);
-    const prof = dress ? LEG_SKIN : aodai ? LEG_WIDE : f ? scaleR(LEG_PANTS, 0.92) : LEG_PANTS;
-    add(w, leg, lathe(prof, 12), { p: [x, 0, 0] });
-    add(B.ft[k], S.sole, SPH_M, { p: [x, 0.022, 0.04], s: [0.056, 0.022, 0.14] });
-    add(B.ft[k], S.shoe, SPH_M, { p: [x, 0.062, 0.055], s: [0.054, 0.05, 0.125] });
-    add(B.ft[k], S.shoe, tube(0.048, 0.054, 0.09), { p: [x, 0.08, -0.02] });
+    const prof = legSlot === S.skin ? LEG_SKIN : bottom === 'wide' ? LEG_WIDE : jeans ? (f ? scaleR(LEG_JEANS, 0.9) : LEG_JEANS) : f ? scaleR(LEG_PANTS, 0.92) : LEG_PANTS;
+    add(w, legSlot, lathe(prof, RS + 2), { p: [x, 0, 0] }, true, jeans ? PAT.denim : 0);
+    if (jeans) add(B.kn[k], S.bottom, ring(f ? 0.073 : 0.08, 0.014, RS + 4), { p: [x, 0.18, 0], r: FLAT }, true, PAT.cuff); // gấu xắn
+    buildShoe(add, B.ft[k], x, sx, shoe, f, hi);
   }
 
-  // ── hông, thân, cổ
+  // ── hông
+  const hipsW = chainW([[B.hips, 1.28], [B.spine, 1.42]]);
+  if (bottom !== 'legs' && bottom !== 'skirt') add(hipsW, legSlot, lathe(scaleR(HIPS, hw), LS + 2), { s: [1, 1, 0.72] }, true, jeans ? PAT.denim : 0);
+  if (jeans && hi) {
+    // túi sau
+    for (const sx of [-1, 1]) add(B.hips, S.bottom, BOX, { p: [sx * 0.085, 1.1, -0.2 * hw * 0.72 + 0.003], r: [0.1, sx * 0.25, 0], s: [0.085, 0.1, 0.01] }, false, PAT.denim);
+  }
+  const skirtW = (x, y) => {
+    const s = 0.6 * clamp01((1.15 - y) / 0.4) * Math.min(1, Math.abs(x) / 0.2);
+    return [[B.hips, 1 - s], [x < 0 ? B.th[0] : B.th[1], s]];
+  };
+  if (bottom === 'skirt') add(skirtW, S.bottom, lathe(SKIRT_MIDI, LS + 4), { s: [1, 1, 0.85] });
+
+  // ── thân áo
   const torso = f ? TORSO_F : TORSO_M;
+  const upper = torso.filter(([, y]) => y > 1.3);
+  const untucked = top === 'tee' || top === 'plaid' || top === 'blouse';
+  const flare = top === 'blouse' ? 0.02 : 0;
+  const jacket =
+    top === 'blazer' ? [[0.228, 1.12], [0.224, 1.22], ...scaleR(upper, 1, 0.014)]
+      : untucked ? [[(0.232 + flare) * hw, 1.16], [0.228 * hw, 1.24], [0.222 * hw, 1.34], ...scaleR(upper.filter(([, y]) => y > 1.4), 1, 0.008)]
+        : torso;
   const torsoW = chainW([[B.hips, 1.28], [B.spine, 1.44], [B.spine, 1.58], [B.chest, 1.72]]);
-  if (!dress) add(chainW([[B.hips, 1.28], [B.spine, 1.42]]), leg, lathe(scaleR(HIPS, hw), 16), { s: [1, 1, 0.72] });
-  const jacket = blazer ? [[0.228, 1.12], [0.224, 1.22], ...scaleR(torso, 1, 0.014).filter(([, y]) => y > 1.3)] : torso;
-  add(torsoW, S.top, lathe(jacket, 16), { s: [1, 1, 0.7] });
+  const topPat = top === 'plaid' ? PAT.plaid : top === 'tee' || top === 'teeIn' ? PAT.knit : 0;
+  add(torsoW, S.top, lathe(jacket, LS + 2), { s: [1, 1, 0.7] }, true, topPat);
   const front = (x, y) => {
     const r = profR(jacket, y);
     return 0.7 * Math.sqrt(Math.max(0, r * r - x * x));
   };
-  add(chainW([[B.chest, 2.0], [H, 2.13]]), S.skin, lathe(NECK, 10), { s: [1, 1, 0.9] });
+  if (untucked) add(hipsW, S.top, ring((0.232 + flare) * hw, 0.012, LS + 10), { p: [0, 1.165, 0], r: FLAT, s: [1, 0.7, 1] }, true, topPat);
+  add(chainW([[B.chest, 2.0], [H, 2.13]]), S.skin, lathe(f ? NECK : scaleR(NECK, 1.15), RS), { s: [1, 1, 0.9] });
 
-  if (dress) {
-    const sk = (x, y) => {
-      const s = 0.45 * clamp01((1.15 - y) / 0.4) * Math.min(1, Math.abs(x) / 0.3);
-      return [[B.hips, 1 - s], [x < 0 ? B.th[0] : B.th[1], s]];
-    };
-    add(sk, S.top, lathe(SKIRT, 18), { s: [1, 1, 0.85] });
-    add(sk, S.white, new THREE.TorusGeometry(0.413, 0.016, 5, 36), { p: [0, 0.745, 0], r: [Math.PI / 2, 0, 0], s: [1, 0.85, 1] });
-    add(B.spine, S.accent, new THREE.TorusGeometry(0.172, 0.016, 5, 28), { p: [0, 1.41, 0], r: [Math.PI / 2, 0, 0], s: [1, 0.7, 1] });
-  } else if (aodai) {
+  if (top === 'dress' || top === 'sundress') {
+    add(skirtW, S.top, lathe(top === 'dress' ? SKIRT_PARTY : SKIRT_SUN, LS + 4), { s: [1, 1, 0.85] });
+    if (top === 'dress') add(skirtW, S.white, ring(0.413, 0.016, 36), { p: [0, 0.745, 0], r: FLAT, s: [1, 0.85, 1] });
+    add(B.spine, S.accent, ring(0.17, 0.016, 28), { p: [0, 1.41, 0], r: FLAT, s: [1, 0.7, 1] });
+  } else if (top === 'aodai') {
     // hai tà áo dài trước / sau, đung đưa theo chân
     const flap = (x, y) => {
       const s = 0.5 * clamp01((1.1 - y) / 0.5);
       return [[B.hips, 1 - s], [B.th[0], s / 2], [B.th[1], s / 2]];
     };
     for (const z of [1, -1]) add(flap, S.top, BOX, { p: [0, 0.92, z * 0.166], r: [z * 0.06, 0, 0], s: [0.27 * hw, 0.84, 0.018] });
-    add(B.neck, S.top, tube(0.066, 0.07, 0.085), { p: [0, 2.03, 0] });
-    add(B.chest, S.accent, BOX, { p: [0.07, 1.93, front(0.07, 1.93) + 0.004], r: [-0.2, 0, -0.9], s: [0.15, 0.012, 0.006] }, false);
-  } else if (!blazer) {
-    // thắt lưng + khoá
-    add(B.hips, S.shoe, new THREE.TorusGeometry(0.205 * hw, 0.02, 4, 28), { p: [0, 1.3, 0], r: [Math.PI / 2, 0, 0], s: [1, 0.72, 1] });
-    add(B.hips, S.accent, BOX, { p: [0, 1.3, 0.205 * hw * 0.72 + 0.012], s: [0.04, 0.03, 0.01] }, false);
+    add(B.neck, S.top, tube(0.062, 0.066, 0.085), { p: [0, 2.03, 0] });
+    if (hi) add(B.chest, S.accent, BOX, { p: [0.07, 1.93, front(0.07, 1.93) + 0.004], r: [-0.2, 0, -0.9], s: [0.15, 0.012, 0.006] }, false);
+  } else if (!untucked && top !== 'blazer') {
+    // áo bỏ vào quần / chân váy: thắt lưng hoặc cạp váy
+    const belt = bottom === 'skirt' ? S.bottom : S.sole;
+    add(B.hips, belt, ring(0.205 * hw, 0.02, 28), { p: [0, 1.3, 0], r: FLAT, s: [1, 0.72, 1] });
+    if (hi && bottom !== 'skirt') add(B.hips, S.white, BOX, { p: [0, 1.3, 0.205 * hw * 0.72 + 0.012], s: [0.04, 0.03, 0.01] }, false);
   }
 
-  if (blazer) {
+  // cổ áo + chi tiết trước ngực
+  if (top === 'tee' || top === 'teeIn' || top === 'blouse' || top === 'sundress') {
+    add(B.chest, S.top, ring(0.06, 0.011, 16), { p: [0, 1.995, 0.004], r: FLAT, s: [1, 0.9, 1] }, true, topPat);
+  }
+  if (top === 'plaid' || top === 'shirt') {
+    add(B.chest, S.top, ring(0.064, 0.014, 14), { p: [0, 1.995, 0], r: FLAT, s: [1, 0.9, 1] }, true, topPat);
+    for (const sx of [-1, 1]) add(B.chest, S.top, BOX, { p: [sx * 0.042, 1.985, 0.1], r: [-0.45, 0, sx * 0.9], s: [0.07, 0.042, 0.012] }, true, topPat);
+    if (hi) {
+      const ys = top === 'plaid' ? [1.9, 1.78, 1.66, 1.54, 1.42, 1.3] : [1.88, 1.76, 1.64, 1.52];
+      for (const y of ys) add(y > 1.62 ? B.chest : B.spine, top === 'plaid' ? S.ink : S.white, SPH_S, { p: [0, y, front(0, y) + 0.003], s: [0.008, 0.008, 0.004] }, false);
+      if (top === 'plaid') for (const sx of [-1, 1]) add(B.chest, S.top, BOX, { p: [sx * 0.1, 1.79, front(sx * 0.1, 1.79) + 0.002], r: [-0.05, sx * 0.35, 0], s: [0.085, 0.095, 0.01] }, false, PAT.plaid);
+    }
+  }
+  if (top === 'blazer' && hi) {
     const z = front(0, 1.86);
     add(B.chest, S.white, BOX, { p: [0, 1.87, z - 0.004], r: [-0.12, 0, 0], s: [0.1, 0.22, 0.012] }, false);
     add(B.chest, S.accent, BOX, { p: [0, 1.85, z + 0.004], r: [-0.12, 0, 0], s: [0.03, 0.2, 0.008] }, false);
     for (const sx of [-1, 1]) {
       add(B.chest, S.top, BOX, { p: [sx * 0.062, 1.85, z + 0.006], r: [-0.12, 0, sx * 0.32], s: [0.045, 0.27, 0.014] }, false);
-      add(B.chest, S.white, BOX, { p: [sx * 0.042, 1.985, 0.105], r: [-0.45, 0, sx * 0.9], s: [0.06, 0.04, 0.012] }, false);
+      add(B.chest, S.white, BOX, { p: [sx * 0.042, 1.985, 0.1], r: [-0.45, 0, sx * 0.9], s: [0.06, 0.04, 0.012] }, false);
     }
     for (const y of [1.52, 1.43]) add(B.spine, S.ink, SPH_S, { p: [0, y, front(0, y) + 0.003], s: [0.011, 0.011, 0.005] }, false);
     add(B.chest, S.accent, BOX, { p: [0.125, 1.8, front(0.125, 1.8) + 0.004], r: [0, 0.4, 0], s: [0.045, 0.02, 0.008] }, false);
-  } else if (!aodai && !dress) {
-    // sơ mi: cổ hai vạt + hàng cúc
-    add(B.chest, S.top, new THREE.TorusGeometry(0.066, 0.014, 4, 14), { p: [0, 1.995, 0], r: [Math.PI / 2, 0, 0], s: [1, 0.9, 1] });
-    for (const sx of [-1, 1]) add(B.chest, S.top, BOX, { p: [sx * 0.045, 1.985, 0.105], r: [-0.45, 0, sx * 0.9], s: [0.075, 0.045, 0.014] });
-    for (const y of [1.88, 1.76, 1.64, 1.52]) add(y > 1.62 ? B.chest : B.spine, S.white, SPH_S, { p: [0, y, front(0, y) + 0.003], s: [0.01, 0.01, 0.005] }, false);
-    if (f) for (const sx of [-1, 1]) add(B.chest, S.accent, SPH_S, { p: [sx * 0.024, 1.965, 0.15], r: [0, 0, sx * 0.4], s: [0.028, 0.018, 0.01] }, false);
   }
 
   // ── tay: một ống liền vai → cổ tay, gập mềm ở khuỷu; tay áo phủ ngoài
-  const sleeve = blazer || aodai ? SLEEVE_L : dress ? null : SLEEVE_S;
+  const sleeve = { tee: SLEEVE_TEE, teeIn: SLEEVE_TEE, blouse: SLEEVE_ROLL, sundress: SLEEVE_S, shirt: SLEEVE_ROLL, plaid: SLEEVE_L, blazer: SLEEVE_L, aodai: SLEEVE_L }[top];
   for (const k of [0, 1]) {
     const sx = k ? 1 : -1;
     const x = pos[B.sh[k]][0];
     const w = chainW([[B.hd[k], 1.3], [B.el[k], 1.36], [B.el[k], 1.54], [B.sh[k], 1.66]]);
-    add(w, S.skin, lathe(scaleR(ARM, f ? 0.94 : 1.06), 10), { p: [x, 0, 0] });
-    add(B.sh[k], dress ? S.skin : S.top, SPH_M, { p: [x, 1.91, 0], s: 0.064 });
-    if (sleeve) add(w, S.top, lathe(sleeve, 10), { p: [x, 0, 0] });
-    if (blazer) add(B.el[k], S.white, tube(0.049, 0.049, 0.025), { p: [x, 1.33, 0] });
-    // bàn tay (lòng bàn tay hướng vào thân): lòng + 4 ngón khép + ngón cái
-    const hd = B.hd[k];
-    add(hd, S.skin, SPH_M, { p: [x, 1.245, 0.004], s: [0.024, 0.048, 0.042] });
-    for (let i = 0; i < 4; i++) add(hd, S.skin, SPH_S, { p: [x - sx * 0.006, 1.19 + Math.abs(i - 1.5) * 0.006, -0.024 + i * 0.016], r: [0, 0, -sx * 0.15], s: [0.0105, 0.03, 0.0095] }, false);
-    add(hd, S.skin, SPH_S, { p: [x - sx * 0.012, 1.235, 0.038], r: [-0.5, 0, -sx * 0.3], s: [0.012, 0.026, 0.012] }, false);
-  }
-
-  // ── đầu
-  add(H, S.skin, headGeo(22), { p: HC });
-  for (const sx of [-1, 1]) {
-    add(H, S.skin, SPH_M, { p: hc(sx * 0.147, -0.01, -0.005), r: [0, sx * 0.3, 0], s: [0.022, 0.042, 0.03] });
-    add(H, S.shade, SPH_S, { p: hc(sx * 0.158, -0.012, 0.006), r: [0, sx * 0.3, 0], s: [0.01, 0.025, 0.012] }, false);
-  }
-
-  // mắt: lòng trắng + tròng + đồng tử + 2 chấm sáng (theo xương gaze), mí (xương lids, để chớp), viền mi
-  for (const sx of [-1, 1]) {
-    const ex = sx * EYE.x;
-    const ey = EYE.y;
-    const zf = fz(ex, ey);
-    add(H, S.white, SPH_M, { p: hc(ex, ey, zf - 0.004), r: [0, sx * 0.3, 0], s: [0.028, 0.032, 0.015] }, false);
-    add(B.gaze, S.iris, SPH_M, { p: hc(ex, ey - 0.002, zf + 0.006), s: [0.018, 0.021, 0.007] }, false);
-    add(B.gaze, S.ink, SPH_S, { p: hc(ex, ey - 0.002, zf + 0.0105), s: [0.009, 0.011, 0.004] }, false);
-    add(B.gaze, S.white, SPH_S, { p: hc(ex + 0.007, ey + 0.008, zf + 0.0135), s: 0.0055 }, false);
-    add(B.gaze, S.white, SPH_S, { p: hc(ex - 0.006, ey - 0.009, zf + 0.0125), s: 0.003 }, false);
-    add(B.lids, S.skin, SPH_M, { p: hc(ex, ey, zf - 0.003), r: [0, sx * 0.3, 0], s: [0.031, 0.035, 0.019] }, false);
-    const z0 = zf + 0.004;
-    add(H, S.ink, lockGeo([[ex - sx * 0.031, ey + 0.006, z0 - 0.004], [ex, ey + 0.058, z0 + 0.004], [ex + sx * 0.034, ey + 0.012, z0 - 0.006]], f ? 0.009 : 0.007, 0.004, { taper: 0.3 }), { p: HC }, false);
-    if (f) add(H, S.ink, BOX, { p: hc(ex + sx * 0.034, ey + 0.02, z0 - 0.006), r: [0, 0, sx * 0.7], s: [0.016, 0.0045, 0.003] }, false);
-    // lông mày cong
-    const by = f ? 0.084 : 0.078;
-    const bz = (x, y) => fz(x, y) + 0.004;
-    add(H, S.hair, lockGeo([[sx * 0.022, 0.064, bz(sx * 0.022, 0.064)], [sx * 0.055, by, bz(sx * 0.055, by) + 0.004], [sx * 0.09, 0.064, bz(sx * 0.09, 0.064)]], f ? 0.0095 : 0.0135, 0.005, { taper: 0.55 }), { p: HC }, false);
-    // má hồng
-    add(H, S.blush, SPH_S, { p: hc(sx * 0.088, -0.045, fz(sx * 0.088, -0.045) - 0.002), s: [0.03, 0.016, 0.008] }, false);
-  }
-
-  // mũi: sống mũi + đầu mũi + cánh mũi + lỗ mũi
-  add(H, S.skin, SPH_M, { p: hc(0, -0.012, fz(0, -0.012) - 0.002), r: [-0.2, 0, 0], s: [0.012, 0.034, 0.014] }, false);
-  add(H, S.skin, SPH_M, { p: hc(0, -0.04, fz(0, -0.04) + 0.004), s: [0.018, 0.015, 0.016] }, false);
-  for (const sx of [-1, 1]) {
-    add(H, S.skin, SPH_S, { p: hc(sx * 0.016, -0.044, fz(sx * 0.016, -0.044) + 0.001), s: [0.011, 0.01, 0.01] }, false);
-    add(H, S.shade, SPH_S, { p: hc(sx * 0.008, -0.053, fz(0, -0.053) + 0.009), s: [0.0065, 0.003, 0.004] }, false);
-  }
-
-  // miệng: lòng miệng hình chữ D (xương mouth co giãn để mở), lưỡi, môi trên, môi dưới (xương jaw)
-  const mz = fz(0, MOUTH_Y) + 0.001;
-  const top = MOUTH_Y + 0.006;
-  add(B.mouth, S.mouth, new THREE.SphereGeometry(1, 12, 5, 0, TAU, Math.PI / 2, Math.PI / 2), { p: hc(0, top, mz), r: [0.15, 0, 0], s: [0.03, 0.024, 0.008] }, false);
-  add(B.mouth, S.lip, SPH_S, { p: hc(0, top - 0.017, mz + 0.004), s: [0.014, 0.007, 0.005] }, false);
-  add(H, S.lip, SPH_M, { p: hc(0, top + 0.003, mz + 0.002), s: [0.027, 0.005, 0.006] }, false);
-  add(B.jaw, S.lip, SPH_M, { p: hc(0, MOUTH_Y - 0.007, mz + 0.001), s: [0.02, 0.007, 0.007] }, false);
-
-  if (glasses) {
-    for (const sx of [-1, 1]) {
-      const zf = fz(sx * EYE.x, EYE.y);
-      add(H, S.ink, new THREE.TorusGeometry(0.041, 0.005, 4, 18), { p: hc(sx * EYE.x, EYE.y, zf + 0.02) }, false);
-      add(H, S.ink, BOX, { p: hc(sx * 0.145, EYE.y + 0.01, -0.03), r: [0, sx * 0.25, 0], s: [0.006, 0.006, 0.15] }, false);
+    add(w, S.skin, lathe(scaleR(ARM, f ? 0.94 : 1.08), RS), { p: [x, 0, 0] });
+    add(B.sh[k], sleeve ? S.top : S.skin, SPH_M, { p: [x, 1.9, 0], s: f ? 0.058 : 0.064 }, true, sleeve ? topPat : 0);
+    if (sleeve) {
+      add(w, S.top, lathe(f ? scaleR(sleeve, 0.95) : sleeve, RS), { p: [x, 0, 0] }, true, topPat);
+      const end = sleeve[sleeve.length - 1];
+      if (sleeve === SLEEVE_ROLL) add(B.el[k], S.top, ring(end[0] + 0.004, 0.014, RS + 4), { p: [x, end[1] + 0.012, 0], r: FLAT }, true, topPat); // xắn tay
+      if (sleeve === SLEEVE_L && top !== 'aodai') add(B.el[k], top === 'blazer' ? S.white : S.top, tube(0.049, 0.049, 0.03), { p: [x, 1.335, 0] }, true, topPat);
     }
-    add(H, S.ink, BOX, { p: hc(0, EYE.y + 0.008, fz(0, EYE.y) + 0.018), s: [0.03, 0.006, 0.006] }, false);
+    // bàn tay (lòng bàn tay hướng vào thân)
+    const hd = B.hd[k];
+    add(hd, S.skin, SPH_M, { p: [x, 1.245, 0.004], s: [0.022, 0.046, 0.04] });
+    if (hi) {
+      for (let i = 0; i < 4; i++) add(hd, S.skin, SPH_S, { p: [x - sx * 0.006, 1.19 + Math.abs(i - 1.5) * 0.006, -0.023 + i * 0.015], r: [0, 0, -sx * 0.15], s: [0.0095, 0.03, 0.009] }, false);
+      add(hd, S.skin, SPH_S, { p: [x - sx * 0.012, 1.235, 0.036], r: [-0.5, 0, -sx * 0.3], s: [0.011, 0.025, 0.011] }, false);
+    }
+  }
+
+  // ── đầu + mặt
+  add(H, S.skin, headGeo(hi ? 22 : 12, gender), { p: HC });
+  for (const sx of [-1, 1]) {
+    add(H, S.skin, SPH_M, { p: hc(sx * 0.13, -0.008, -0.004), r: [0, sx * 0.3, 0], s: [0.018, 0.036, 0.025] });
+    if (hi) add(H, S.shade, SPH_S, { p: hc(sx * 0.139, -0.01, 0.005), r: [0, sx * 0.3, 0], s: [0.008, 0.021, 0.01] }, false);
+  }
+  if (hi) buildFace(add, f, glasses);
+  else {
+    for (const sx of [-1, 1]) {
+      add(H, S.ink, SPH_S, { p: hc(sx * EYE.x, EYE.y, fz(sx * EYE.x, EYE.y) - 0.002), s: [0.012, 0.008, 0.005] }, false);
+      add(H, S.hair, BOX, { p: hc(sx * 0.045, 0.048, fz(sx * 0.045, 0.048)), r: [0, 0, -sx * 0.08], s: [0.034, 0.008, 0.006] }, false);
+    }
+    add(H, S.skin, SPH_S, { p: hc(0, -0.032, fz(0, -0.032)), s: [0.014, 0.016, 0.014] }, false);
+    add(H, S.lip, SPH_S, { p: hc(0, MOUTH_Y, fz(0, MOUTH_Y)), s: [0.02, 0.006, 0.005] }, false);
   }
 
   // ── tóc
-  add(H, S.hair, hairShell(hair), { p: hc(0, 0.008, -0.008) });
-  const lock = (bone, pts, w, th, o = {}, slot = S.hair, line = false) => add(bone, slot, lockGeo(pts, w, th, o), { p: HC }, line);
-  const alt = (i) => (i % 2 ? S.hairHi : S.hair);
-  if (hair === 'bob' || hair === 'long') {
-    // mái thưa che trán (tóc dài: mái rẽ hai bên)
-    for (let i = 0; i < 7; i++) {
-      const x = (i - 3) * 0.032;
-      if (hair === 'long' && i === 3) continue;
-      const tx = x * 1.05 + (hair === 'long' ? Math.sign(x) * 0.022 : 0);
-      const ty = hair === 'long' ? 0.07 - Math.abs(x) * 0.25 : 0.088;
-      lock(H, [[x * 0.5, 0.175, 0.07], [x, 0.16, 0.165], [tx, ty, fz(tx, ty) + 0.014]], 0.036, 0.012, {}, alt(i));
-    }
-  }
-  if (hair === 'bob') {
-    // đuôi tóc uốn vào ôm cằm
-    for (let i = 0; i < 10; i++) {
-      const az = (i < 5 ? -1 : 1) * (1.15 + (i % 5) * 0.45);
-      const R = 0.95;
-      const [sx, cz] = [Math.sin(az), Math.cos(az)];
-      lock(H, [[sx * 0.163 * R, -0.07, cz * 0.18 * R], [sx * 0.175 * R, -0.12, cz * 0.19 * R], [sx * 0.15 * R, -0.155, cz * 0.165 * R]], 0.05, 0.016, { taper: 0.6 }, alt(i));
-    }
-  }
-  if (hair === 'long') {
-    const back = chainW([[B.tail, HC[1] - 0.12], [H, HC[1] - 0.02]]);
-    for (let i = 0; i < 7; i++) {
-      const az = Math.PI + (i - 3) * 0.3;
-      const [sx, cz] = [Math.sin(az), Math.cos(az)];
-      lock(back, [[sx * 0.15, -0.06, cz * 0.165], [sx * 0.18, -0.26, cz * 0.2], [sx * 0.15, -0.46 - Math.abs(i - 3) * 0.02, cz * 0.19]], 0.065, 0.022, { seg: 8, taper: 0.6 }, alt(i), true);
-    }
-    const side = chainW([[B.chest, HC[1] - 0.2], [H, HC[1] - 0.05]]);
-    for (const sx of [-1, 1]) {
-      lock(side, [[sx * 0.14, -0.02, 0.05], [sx * 0.165, -0.2, 0.08], [sx * 0.15, -0.36, 0.13]], 0.04, 0.016, { seg: 7, taper: 0.7 }, S.hair, true);
-    }
-  }
-  if (hair === 'side') {
-    // rẽ ngôi lệch, mái hất sang một bên
-    for (let i = 0; i < 5; i++) {
-      lock(H, [[-0.06 + i * 0.015, 0.19, 0.03], [0.0 + i * 0.03, 0.205, 0.145], [0.065 + i * 0.024, 0.15, 0.15 - i * 0.012]], 0.042, 0.016, {}, alt(i));
-    }
-  }
-  if (hair === 'short') {
-    // mái vuốt dựng phía trước
-    for (let i = 0; i < 6; i++) {
-      const x = (i - 2.5) * 0.03;
-      lock(H, [[x, 0.13, 0.125], [x * 1.05, 0.222, 0.115], [x * 0.9, 0.205, -0.01]], 0.04, 0.012, { taper: 0.7 }, alt(i));
-    }
-  }
-  if (hair === 'ponytail' || hair === 'bun') {
-    // vài sợi mai rủ hai bên thái dương
-    for (const sx of [-1, 1]) lock(H, [[sx * 0.11, 0.13, 0.11], [sx * 0.15, 0.05, 0.125], [sx * 0.142, -0.05, 0.112]], 0.02, 0.008, { taper: 0.7 });
-  }
-  if (hair === 'ponytail') {
-    add(B.tail, S.accent, new THREE.TorusGeometry(0.03, 0.012, 5, 12), { p: hc(0, 0.07, -0.168), r: [0.5, 0, 0] });
-    lock(B.tail, [[0, 0.07, -0.17], [0, 0.0, -0.29], [0, -0.25, -0.22]], 0.062, 0.045, { seg: 8, rad: 6, taper: 0.8 }, S.hair, true);
-    lock(B.tail, [[0.01, 0.06, -0.175], [0.03, -0.02, -0.27], [0.02, -0.2, -0.24]], 0.03, 0.02, { seg: 6, taper: 0.8 }, S.hairHi);
-  }
-  if (hair === 'bun') {
-    add(H, S.hair, hairBun(), { p: hc(0, 0.17, -0.12) });
-    add(H, S.accent, new THREE.TorusGeometry(0.06, 0.011, 5, 16), { p: hc(0, 0.145, -0.1), r: [-0.9, 0, 0] });
-  }
+  buildHair(add, hair, hi, !f);
 
   return { geo: mergeGeometries(P.map((q) => q.g)), lineParts: P.filter((q) => q.line).map((q) => q.g), hull: null };
 }
 
-/** Búi tóc: cầu có gờ xoắn. */
-function hairBun() {
-  const g = new THREE.SphereGeometry(0.075, 18, 10);
-  const p = g.attributes.position;
-  const slot = new Float32Array(p.count);
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i);
-    const y = p.getY(i);
-    const z = p.getZ(i);
-    const ridge = 0.5 + 0.5 * Math.cos(Math.atan2(x, z) * 6 + y * 60);
-    const r = 1 + 0.06 * ridge;
-    p.setXYZ(i, x * r, y * r * 0.85, z * r);
-    slot[i] = ridge > 0.65 ? S.hairHi : S.hair;
+/** Giày: boots (boot da cổ cao, đế dày), sneakers (trắng đế dày), loafers, flats (búp bê), heels (gót thấp). */
+function buildShoe(add, ft, x, sx, shoe, f, hi) {
+  const k = f ? 0.9 : 1;
+  if (shoe === 'boots') {
+    add(ft, S.sole, SPH_M, { p: [x, 0.024, 0.042], s: [0.062 * k, 0.026, 0.15 * k] });
+    add(ft, S.shoe, SPH_M, { p: [x, 0.072, 0.062], s: [0.058 * k, 0.055, 0.12 * k] });
+    add(ft, S.shoe, tube(0.064 * k, 0.06 * k, 0.2, hi ? 12 : 8), { p: [x, 0.15, -0.005] });
+    if (hi) {
+      add(ft, S.shoe, ring(0.064 * k, 0.012, 14), { p: [x, 0.25, -0.005], r: FLAT }); // cổ boot độn
+      for (const y of [0.1, 0.14, 0.18, 0.22]) add(ft, S.sole, BOX, { p: [x, y, 0.058 * k + 0.004], r: [0.2, 0, 0], s: [0.04, 0.006, 0.006] }, false);
+    }
+  } else if (shoe === 'sneakers') {
+    add(ft, S.sole, SPH_M, { p: [x, 0.026, 0.04], s: [0.058 * k, 0.026, 0.145 * k] });
+    add(ft, S.shoe, SPH_M, { p: [x, 0.066, 0.05], s: [0.054 * k, 0.05, 0.125 * k] });
+    add(ft, S.shoe, tube(0.05 * k, 0.056 * k, 0.09), { p: [x, 0.09, -0.02] });
+    if (hi) add(ft, S.accent, BOX, { p: [x + sx * 0.05 * k, 0.065, 0.03], r: [0, 0, 0], s: [0.006, 0.02, 0.08] }, false);
+  } else {
+    // giày da thấp / búp bê / gót thấp
+    const low = shoe === 'flats' || shoe === 'heels';
+    add(ft, S.sole, SPH_M, { p: [x, 0.016, 0.04], s: [0.05 * k, 0.016, 0.135 * k] });
+    add(ft, S.shoe, SPH_M, { p: [x, 0.05, 0.055], s: [0.05 * k, low ? 0.034 : 0.045, 0.12 * k] });
+    if (!low) add(ft, S.shoe, tube(0.046, 0.052, 0.07), { p: [x, 0.08, -0.02] });
+    if (shoe === 'heels') add(ft, S.sole, tube(0.012, 0.016, 0.06, 6), { p: [x, 0.03, -0.075] });
   }
-  g.setAttribute('slot', new THREE.BufferAttribute(slot, 1));
-  return smoothNormals(g);
+}
+
+/** Mặt tả thực: mắt hạnh, nếp mí, mi, lông mày tự nhiên, mũi, môi; mí (chớp mắt), mắt liếc, miệng mở. */
+function buildFace(add, f, glasses) {
+  const H = B.head;
+  const hc = (x, y, z) => [HC[0] + x, HC[1] + y, HC[2] + z];
+  const arc = (bone, slot, a, b, c, w, th, taper = 0.3) => add(bone, slot, lockGeo([a, b, c], w, th, { taper }), { p: HC }, false);
+  for (const sx of [-1, 1]) {
+    const ex = sx * EYE.x;
+    const ey = EYE.y;
+    const zf = fz(ex, ey);
+    // lòng trắng hình hạnh nhân, đuôi mắt hơi xếch
+    add(H, S.white, SPH_M, { p: hc(ex, ey, zf - 0.003), r: [0, sx * 0.35, -sx * 0.08], s: [0.019, 0.0115, 0.01] }, false);
+    add(B.gaze, S.iris, SPH_M, { p: hc(ex, ey, zf + 0.004), s: [0.0088, 0.0088, 0.004] }, false);
+    add(B.gaze, S.ink, SPH_S, { p: hc(ex, ey, zf + 0.0062), s: [0.0042, 0.0042, 0.002] }, false);
+    add(B.gaze, S.white, SPH_S, { p: hc(ex + 0.003, ey + 0.003, zf + 0.0074), s: 0.0018 }, false);
+    // mí (xương lids co giãn để chớp)
+    add(B.lids, S.skin, SPH_M, { p: hc(ex, ey, zf - 0.002), r: [0, sx * 0.35, -sx * 0.08], s: [0.021, 0.0135, 0.012] }, false);
+    const z = (x, y, d = 0) => fz(x, y) + d;
+    // viền mi trên, mi dưới mờ, nếp mí
+    arc(H, S.ink, [ex - sx * 0.019, ey + 0.001, z(ex - sx * 0.019, ey) + 0.001], [ex, ey + 0.018, z(ex, ey) + 0.006], [ex + sx * 0.021, ey + 0.004, z(ex + sx * 0.021, ey) + 0.001], f ? 0.0045 : 0.0032, 0.002);
+    arc(H, S.shade, [ex - sx * 0.016, ey - 0.003, z(ex, ey)], [ex, ey - 0.013, z(ex, ey) + 0.003], [ex + sx * 0.019, ey - 0.001, z(ex, ey)], 0.0022, 0.0015, 0.2);
+    arc(H, S.shade, [ex - sx * 0.019, ey + 0.006, z(ex, ey) + 0.001], [ex, ey + 0.024, z(ex, ey) + 0.005], [ex + sx * 0.022, ey + 0.008, z(ex, ey)], 0.0035, 0.0015, 0.4);
+    // lông mày
+    const by = f ? 0.056 : 0.051;
+    arc(H, S.hair, [sx * 0.014, 0.043, z(sx * 0.014, 0.043, 0.003)], [sx * 0.045, by, z(sx * 0.045, by, 0.005)], [sx * 0.075, 0.044, z(sx * 0.075, 0.044, 0.002)], f ? 0.0068 : 0.0105, 0.004, 0.55);
+  }
+  // mũi: sống mũi + đầu mũi + cánh mũi + lỗ mũi
+  add(H, S.skin, SPH_M, { p: hc(0, -0.006, fz(0, -0.006) - 0.002), r: [-0.25, 0, 0], s: [0.0095, 0.03, 0.011] }, false);
+  add(H, S.skin, SPH_M, { p: hc(0, -0.033, fz(0, -0.033) + 0.003), s: [0.0135, 0.012, 0.013] }, false);
+  for (const sx of [-1, 1]) {
+    add(H, S.skin, SPH_S, { p: hc(sx * 0.0135, -0.037, fz(sx * 0.0135, -0.037)), s: [0.0095, 0.0085, 0.009] }, false);
+    add(H, S.shade, SPH_S, { p: hc(sx * 0.007, -0.045, fz(0, -0.045) + 0.006), s: [0.005, 0.0025, 0.003] }, false);
+  }
+  // miệng: lòng miệng (xương mouth co giãn để mở), lưỡi, môi trên, môi dưới (xương jaw)
+  const mz = fz(0, MOUTH_Y) + 0.001;
+  const top = MOUTH_Y + 0.005;
+  add(B.mouth, S.mouth, new THREE.SphereGeometry(1, 12, 5, 0, TAU, Math.PI / 2, Math.PI / 2), { p: hc(0, top, mz), r: [0.15, 0, 0], s: [0.021, 0.014, 0.006] }, false);
+  add(B.mouth, S.lip, SPH_S, { p: hc(0, top - 0.01, mz + 0.003), s: [0.01, 0.005, 0.004] }, false);
+  add(H, S.lip, SPH_M, { p: hc(0, top + 0.0025, mz + 0.002), s: [0.021, 0.0045, 0.0055] }, false);
+  add(B.jaw, S.lip, SPH_M, { p: hc(0, MOUTH_Y - 0.006, mz + 0.001), s: [0.017, 0.0058, 0.0062] }, false);
+  if (glasses) {
+    for (const sx of [-1, 1]) {
+      const zf = fz(sx * EYE.x, EYE.y);
+      add(H, S.ink, new THREE.TorusGeometry(0.03, 0.0035, 4, 18), { p: hc(sx * EYE.x, EYE.y, zf + 0.014), s: [1.1, 0.85, 1] }, false);
+      add(H, S.ink, BOX, { p: hc(sx * 0.126, EYE.y + 0.006, -0.03), r: [0, sx * 0.25, 0], s: [0.004, 0.004, 0.13] }, false);
+    }
+    add(H, S.ink, BOX, { p: hc(0, EYE.y + 0.006, fz(0, EYE.y) + 0.013), s: [0.026, 0.004, 0.004] }, false);
+  }
+}
+
+/** Tóc: lớp ôm đầu + lọn (bản chi tiết). Đuôi ngựa / tóc dài gắn xương tail để lắc theo quán tính. */
+function buildHair(add, hair, hi, male) {
+  const H = B.head;
+  const hc = (x, y, z) => [HC[0] + x, HC[1] + y, HC[2] + z];
+  add(H, S.hair, hairShell(hair, hi, male), { p: HC });
+  const lock = (bone, pts, w, th, o = {}, slot = S.hair, line = false) => add(bone, slot, lockGeo(pts, w, th, { ...o, seg: hi ? o.seg || 6 : 3, rad: hi ? o.rad || 5 : 4 }), { p: HC }, line);
+  const alt = (i) => (i % 2 ? S.hairHi : S.hair);
+  if (hair === 'long') {
+    const back = chainW([[B.tail, HC[1] - 0.11], [H, HC[1] - 0.02]]);
+    const n = hi ? 9 : 4;
+    for (let i = 0; i < n; i++) {
+      const az = Math.PI + (i - (n - 1) / 2) * (hi ? 0.22 : 0.5);
+      const [sx, cz] = [Math.sin(az), Math.cos(az)];
+      const d = Math.abs(i - (n - 1) / 2);
+      lock(back, [[sx * 0.13, -0.05, cz * 0.145], [sx * 0.155, -0.22, cz * 0.175], [sx * 0.14, -0.42 - d * 0.012, cz * 0.17]], hi ? 0.05 : 0.1, 0.016, { seg: 8, taper: 0.5 }, alt(i), true);
+    }
+    const side = chainW([[B.chest, HC[1] - 0.18], [H, HC[1] - 0.05]]);
+    for (const sx of [-1, 1]) {
+      lock(side, [[sx * 0.125, 0.0, 0.05], [sx * 0.15, -0.17, 0.075], [sx * 0.14, -0.32, 0.115]], 0.036, 0.013, { seg: 7, taper: 0.6 }, S.hair, hi);
+      if (hi) lock(H, [[sx * 0.015, 0.15, 0.12], [sx * 0.1, 0.12, 0.145], [sx * 0.124, 0.0, 0.112]], 0.028, 0.009, { taper: 0.5 });
+    }
+  }
+  if (hair === 'bob') {
+    const n = hi ? 10 : 0;
+    for (let i = 0; i < n; i++) {
+      const az = (i < 5 ? -1 : 1) * (1.1 + (i % 5) * 0.46);
+      const [sx, cz] = [Math.sin(az), Math.cos(az)];
+      lock(H, [[sx * 0.14, -0.06, cz * 0.155], [sx * 0.152, -0.11, cz * 0.168], [sx * 0.13, -0.15, cz * 0.145]], 0.045, 0.013, { taper: 0.55 }, alt(i));
+    }
+    if (hi) for (let i = 0; i < 3; i++) lock(H, [[-0.04 + i * 0.012, 0.155, 0.08], [0.02 + i * 0.02, 0.15, 0.14], [0.07 + i * 0.018, 0.09 - i * 0.01, 0.125]], 0.028, 0.009, { taper: 0.6 }, alt(i));
+  }
+  if (hair === 'side' && hi) {
+    // rẽ ngôi lệch, phần trên vuốt sang một bên
+    for (let i = 0; i < 6; i++) lock(H, [[-0.045 + i * 0.011, 0.165, 0.03], [0.0 + i * 0.018, 0.178, 0.11], [0.04 + i * 0.014, 0.125 - i * 0.008, 0.1 - i * 0.012]], 0.03, 0.01, { taper: 0.7 });
+  }
+  if ((hair === 'ponytail' || hair === 'bun') && hi) {
+    // vài sợi mai rủ hai bên thái dương
+    for (const sx of [-1, 1]) lock(H, [[sx * 0.095, 0.115, 0.1], [sx * 0.13, 0.045, 0.11], [sx * 0.124, -0.045, 0.1]], 0.016, 0.006, { taper: 0.7 });
+  }
+  if (hair === 'ponytail') {
+    add(B.tail, S.accent, ring(0.024, 0.009, 10), { p: hc(0, 0.02, -0.152), r: [0.3, 0, 0] });
+    lock(B.tail, [[0, 0.02, -0.155], [0, -0.06, -0.24], [0, -0.32, -0.2]], 0.05, 0.034, { seg: 8, rad: 6, taper: 0.8 }, S.hair, true);
+    if (hi) lock(B.tail, [[0.008, 0.015, -0.16], [0.025, -0.06, -0.23], [0.015, -0.26, -0.21]], 0.024, 0.016, { taper: 0.8 }, S.hairHi);
+  }
+  if (hair === 'bun') {
+    add(H, S.hair, hairBun(hi), { p: hc(0, -0.03, -0.15) });
+    add(H, S.accent, ring(0.045, 0.008, 14), { p: hc(0, -0.03, -0.122) });
+  }
 }
 
 /** Lớp viền: cùng các khối, phình ra theo pháp tuyến, vẽ mặt sau màu mực. */
@@ -625,7 +627,7 @@ function hullOf(shape, k) {
     const p = g.attributes.position;
     const n = g.attributes.normal;
     for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) + n.getX(i) * k, p.getY(i) + n.getY(i) * k, p.getZ(i) + n.getZ(i) * k);
-    g.deleteAttribute('slot');
+    for (const a of ['slot', 'pat', 'puv']) g.deleteAttribute(a);
     shape.hull = g;
     shape.lineParts = null;
   }
@@ -634,17 +636,57 @@ function hullOf(shape, k) {
 
 const shapes = new Map();
 function shapeFor(o, level) {
-  const key = `${level}|${o.gender}|${o.outfit}|${o.hair}|${o.glasses ? 1 : 0}`;
+  const key = `${level}|${o.gender}|${o.outfit}|${o.hair}|${o.shoe}|${o.glasses ? 1 : 0}`;
   let sh = shapes.get(key);
-  if (!sh) shapes.set(key, (sh = level === 'hi' ? buildHi(o) : buildLo(o)));
+  if (!sh) shapes.set(key, (sh = buildShape(o, level === 'hi')));
   return sh;
 }
 
 const hullMat = new THREE.MeshBasicMaterial({ color: INK, side: THREE.BackSide });
-/** Mỗi người một material (chung một chương trình shader): màu lấy từ uPal[slot]. */
+/**
+ * Mỗi người một material (chung một chương trình shader): màu lấy từ uPal[slot];
+ * chất liệu vải vẽ trong fragment, mờ dần khi ở xa (fwidth) để không bị nhiễu sọc.
+ */
 function onPersonCompile(sh) {
   sh.uniforms.uPal = { value: this.userData.pal };
-  sh.vertexShader = `attribute float slot;\nuniform vec3 uPal[${NPAL}];\n` + sh.vertexShader.replace('#include <color_vertex>', 'vColor = uPal[int(slot + 0.5)];');
+  sh.uniforms.uPat2 = { value: this.userData.pat2 };
+  sh.vertexShader =
+    `attribute float slot;\nattribute float pat;\nattribute vec2 puv;\nuniform vec3 uPal[${NPAL}];\nvarying float vPat;\nvarying vec2 vPuv;\n` +
+    sh.vertexShader.replace('#include <color_vertex>', 'vColor = uPal[int(slot + 0.5)];\nvPat = pat;\nvPuv = puv;');
+  sh.fragmentShader =
+    'varying float vPat;\nvarying vec2 vPuv;\nuniform vec3 uPat2;\nfloat h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\n' +
+    sh.fragmentShader.replace(
+      '#include <color_fragment>',
+      `#include <color_fragment>
+      if (vPat > 0.5) {
+        vec2 q = vPuv;
+        float near = clamp(1.0 - fwidth(q.x) * 30.0, 0.0, 1.0);
+        vec3 c = diffuseColor.rgb;
+        if (vPat < 1.5) {
+          // denim: vân chéo + hạt, bạc màu ở đùi và gối
+          float tw = sin((q.x + q.y) * 160.0);
+          float n = h21(floor(q * 90.0));
+          c *= 1.0 + near * (0.05 * tw + 0.08 * (n - 0.5));
+          float fade = smoothstep(0.25, 0.0, abs(q.y - 0.95)) * 0.22 + smoothstep(0.1, 0.0, abs(q.y - 0.62)) * 0.15;
+          c = mix(c, c * 1.55 + vec3(0.05), fade);
+        } else if (vPat < 2.5) {
+          // caro flannel: dải đậm hai chiều (giao nhau đậm hơn) + chỉ sáng mảnh
+          vec2 g = fract(q / ${PATTERN.toFixed(2)});
+          float a = smoothstep(0.44, 0.40, g.x);
+          float b = smoothstep(0.44, 0.40, g.y);
+          float th = max(smoothstep(0.035, 0.0, abs(g.x - 0.72)), smoothstep(0.035, 0.0, abs(g.y - 0.72)));
+          vec3 pc = mix(c, uPat2, 0.5 * a + 0.5 * b);
+          pc = mix(pc, vec3(0.95), th * 0.4);
+          c = mix(mix(c, uPat2, 0.45), pc, near);
+        } else if (vPat < 3.5) {
+          // vải thun: nếp nhăn mềm
+          c *= 1.0 + near * 0.03 * sin(q.y * 41.0 + sin(q.x * 17.0) * 2.3) * sin(q.x * 9.0 + q.y * 7.0);
+        } else {
+          c = c * 1.35 + vec3(0.04); // gấu jean xắn: mặt trái vải sáng hơn
+        }
+        diffuseColor.rgb = c;
+      }`,
+    );
 }
 const WARM = new THREE.Color('#ffe2c4');
 function personMat(o) {
@@ -653,32 +695,53 @@ function personMat(o) {
   const skin = c(o.skin);
   const hair = c(o.hairColor);
   m.userData.pal = [
-    skin, c(o.color), c(o.pants), hair, c(o.shoes), c('#ffffff'), c(INK), c('#ff9db0'), c(o.accent), c('#8e2a40'),
-    c(o.iris), c(o.lip), skin.clone().multiplyScalar(0.8), hair.clone().lerp(WARM, 0.12), c(o.shoes === '#ffffff' ? '#d6d2ca' : '#17131b'),
+    skin, c(o.color), c(o.pants), hair, c(o.shoes), c('#ffffff'), c(INK), c('#ff9db0'), c(o.accent), c('#7a2a36'),
+    c(o.iris), c(o.lip), skin.clone().multiplyScalar(0.78), hair.clone().lerp(WARM, 0.1), c(o.sole),
   ];
+  m.userData.pat2 = c(o.color).multiplyScalar(0.22).lerp(c('#141a2e'), 0.4);
   m.onBeforeCompile = onPersonCompile;
-  m.customProgramCacheKey = () => 'person-v2';
+  m.customProgramCacheKey = () => 'person-v3';
   return m;
 }
 
-/** Ngoại hình ngẫu nhiên; `color` là sắc chủ đạo của trang phục. */
+const SHOES = {
+  boots: ['#b8742c', '#8a5530', '#3a2a20'],
+  sneakers: ['#f2f1ec', '#f2f1ec', '#2a2a30'],
+  loafers: ['#3b2418', '#1d1a1a'],
+  flats: ['#e8d6c0', '#2a2230', '#c0485a', '#f2f1ec'],
+  heels: ['#2a2230', '#d8c0a0', '#c43b5c'],
+};
+const SOLE = { boots: '#4a2e18', sneakers: '#ebe8e1', loafers: '#17131b', flats: '#17131b', heels: '#17131b' };
+const DENIM = ['#3f5f8f', '#5f7fa8', '#2c4468', '#7f9cc0', '#4a6a96'];
+const SHOE_FOR = {
+  tee: ['boots', 'sneakers'], plaid: ['boots', 'sneakers'], blouse: ['sneakers', 'flats', 'boots'],
+  shirt: ['loafers'], blazer: ['loafers'], sundress: ['flats', 'sneakers'], skirt: ['flats', 'sneakers'],
+  dress: ['heels'], aodai: ['heels', 'flats'],
+};
+
+/** Ngoại hình ngẫu nhiên; `color` là sắc chủ đạo của trang phục. Nam: thun / caro / sơ mi / vest; nữ thêm blouse, váy, áo dài. */
 export function randomLook(color = pick(PARTY)) {
   const gender = Math.random() < 0.5 ? 'f' : 'm';
-  const outfit = gender === 'f' ? pick(['dress', 'dress', 'shirt', 'blazer', 'aodai']) : pick(['shirt', 'shirt', 'blazer']);
+  const outfit = gender === 'f' ? pick(['plaid', 'blouse', 'blouse', 'sundress', 'skirt', 'dress', 'aodai']) : pick(['tee', 'tee', 'plaid', 'plaid', 'shirt', 'blazer']);
   const skin = pick(SKINS);
+  const { bottom } = OUTFITS[outfit];
+  const shoe = pick(SHOE_FOR[outfit]);
   return {
     gender,
     outfit,
-    hair: gender === 'f' ? pick(['bob', 'ponytail', 'bun', 'long']) : pick(['short', 'side', 'short']),
+    hair: gender === 'f' ? pick(['long', 'long', 'ponytail', 'bob', 'bun']) : pick(['short', 'short', 'side']),
     color,
     skin,
     hairColor: pick(HAIRS),
     iris: pick(['#3b2414', '#4a2e1a', '#2a1a12', '#5a3a22']),
-    lip: gender === 'f' ? pick(['#d9485f', '#c43b5c', '#e0607a', '#b8475a']) : '#' + new THREE.Color(skin).lerp(new THREE.Color('#a8524a'), 0.4).getHexString(),
-    pants: outfit === 'aodai' ? '#ffffff' : pick(['#26324f', '#3b3f4a', '#f4f1ea', '#1f2a44']),
-    shoes: pick(['#2a2230', '#5a3a2a', '#ffffff', '#1d1d24']),
+    lip: gender === 'f' ? pick(['#c4606a', '#b85a5e', '#d07078', '#b0505c']) : '#' + new THREE.Color(skin).lerp(new THREE.Color('#a8524a'), 0.16).getHexString(),
+    pants: bottom === 'jeans' ? pick(DENIM) : bottom === 'wide' ? '#ffffff' : bottom === 'skirt' ? pick(['#2b2f3a', '#e8dcc8', '#7a2f3a', '#36506e']) : pick(['#26324f', '#3b3f4a', '#e8e2d4', '#1f2a44']),
+    shoe,
+    shoes: pick(SHOES[shoe]),
+    sole: SOLE[shoe],
     accent: pick(PARTY),
     glasses: Math.random() < 0.2,
+    stand: pick(['relaxed', 'clasp', 'pocket', 'pocket']),
   };
 }
 
@@ -885,22 +948,39 @@ function walkPose(o, p) {
   legCycle(o, L1X, L1K, F1, p + Math.PI);
   o[L0Z] = o[L1Z] = 0;
   o[HRY] = 0.11 * c;
-  o[SRY] = -0.2 * c;
+  o[SRY] = -0.15 * c;
   o[HRZ] = -0.045 * s;
   o[CRZ] = -o[HRZ] * 0.7;
   o[BOB] = 0.035 * (0.5 - 0.5 * Math.cos(2 * p)) - 0.03;
   o[SRX] = 0.07;
   const pa = p - 0.25;
-  o[A0X] = 0.38 * Math.cos(pa);
-  o[A1X] = -0.38 * Math.cos(pa);
-  o[A0E] = 0.28 + 0.3 * Math.max(0, -Math.cos(pa - 0.3));
-  o[A1E] = 0.28 + 0.3 * Math.max(0, Math.cos(pa - 0.3));
-  o[A0Z] = o[A1Z] = 0.07;
+  o[A0X] = 0.27 * Math.cos(pa);
+  o[A1X] = -0.27 * Math.cos(pa);
+  o[A0E] = 0.22 + 0.25 * Math.max(0, -Math.cos(pa - 0.3));
+  o[A1E] = 0.22 + 0.25 * Math.max(0, Math.cos(pa - 0.3));
+  o[A0Z] = o[A1Z] = 0.09;
   o[HDY] = -(o[HRY] + o[SRY]) * 0.9;
   o[HDX] = -0.04 + 0.02 * Math.cos(2 * p);
   o[HDZ] = -(o[HRZ] + o[CRZ]);
   o[MO] = 0;
 }
+
+// kiểu đứng riêng của từng người khi rảnh tay (đè lên tư thế idle)
+const STANDS = {
+  relaxed() {},
+  // hai tay đan trước bụng
+  clasp(o) {
+    o[A0X] = o[A1X] = -0.3;
+    o[A0Z] = o[A1Z] = -0.2;
+    o[A0E] = o[A1E] = 0.95;
+  },
+  // một tay đút túi quần
+  pocket(o) {
+    o[A1X] = -0.12;
+    o[A1Z] = -0.12;
+    o[A1E] = 0.6;
+  },
+};
 
 function applyPose(r, c) {
   r.hips.position.y = r.hipsY + c[BOB];
@@ -929,7 +1009,8 @@ const flagMat = (c) => flagMats.get(c) || flagMats.set(c, toon(c, { side: THREE.
 
 /**
  * Một đồng nghiệp đi tiệc. Mọi tham số đều tuỳ chọn (thiếu thì chọn ngẫu nhiên):
- * color (sắc áo), gender, outfit, hair, hairColor, skin, iris, lip, pants, shoes, accent, glasses,
+ * color (sắc áo), gender, outfit (tee, plaid, blouse, shirt, blazer, sundress, skirt, dress, aodai), hair, hairColor, skin, iris, lip,
+ * pants, shoe (boots, sneakers, loafers, flats, heels), shoes (màu), accent, glasses, stand (relaxed, clasp, pocket),
  * prop: 'bracelet' (vòng tay phát sáng) | 'flag' | 'balloon' | 'mic' | null,
  * act: động tác ban đầu (idle, walk, wave, cheer, clap, dance, dance2, holdHands, talk, flag),
  * phase: lệch thời gian (cùng phase = cùng nhịp), scale.
@@ -939,6 +1020,15 @@ const flagMat = (c) => flagMats.get(c) || flagMats.set(c, toon(c, { side: THREE.
 export function makePerson(opts = {}) {
   const o = randomLook(opts.color);
   for (const k in opts) if (opts[k] !== undefined) o[k] = opts[k];
+  if (!OUTFITS[o.outfit]) o.outfit = 'tee';
+  // đổi trang phục thì chọn lại giày + quần cho hợp
+  if (opts.outfit && !SHOE_FOR[o.outfit].includes(o.shoe) && !opts.shoe) {
+    o.shoe = pick(SHOE_FOR[o.outfit]);
+    o.shoes = opts.shoes ?? pick(SHOES[o.shoe]);
+    o.sole = SOLE[o.shoe];
+    const { bottom } = OUTFITS[o.outfit];
+    if (!opts.pants) o.pants = bottom === 'jeans' ? pick(DENIM) : bottom === 'wide' ? '#ffffff' : pick(['#26324f', '#3b3f4a', '#1f2a44']);
+  }
 
   const { pos } = rest(o.gender, o.hair);
   const bones = pos.map(() => new THREE.Bone());
@@ -1068,6 +1158,7 @@ export function makePerson(opts = {}) {
 
     tgt.fill(0);
     (POSES[act] || POSES.idle)(tgt, tt);
+    if (act === 'idle' && !fid.kind && !float && STANDS[o.stand]) STANDS[o.stand](tgt, tt);
     if (fid.kind) POSES[fid.kind](tgt, tt);
     if (float) {
       tgt[A1X] = -0.55;
@@ -1138,8 +1229,8 @@ export function makePerson(opts = {}) {
       lids.scale.y = 0.03 + 0.97 * lid;
       // miệng
       const mo = clamp01(out[MO]);
-      mouth.scale.y = 0.28 + mo;
-      jaw.position.y = jawY - mo * 0.02;
+      mouth.scale.y = 0.25 + mo * 0.8;
+      jaw.position.y = jawY - mo * 0.012;
       // mắt liếc: đi trước cái quay đầu + giật nhẹ ngẫu nhiên
       sac.t -= dt;
       if (sac.t <= 0) {

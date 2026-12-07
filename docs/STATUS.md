@@ -14,6 +14,7 @@ _Cập nhật lần cuối: 2026-12-08_
 - Song ngữ VI/EN cho landing + mini game.
 
 ## Việc gần đây
+- 2026-12-08 Nhân vật người phong cách tả thực theo ảnh mẫu (áo thun / caro / blouse + jean, váy, boot, sneaker; mặt + tóc người thật; dáng đan tay, đút túi). Rules không đổi. Thử Chrome desktop 100–145 FPS.
 - 2026-12-08 Nhân vật người chi tiết hơn (mặt hoạt hình 3D, tóc lọn, ngón tay; bản chi tiết chỉ khi gần camera) + chuyển động mượt (lò xo, tăng/giảm tốc, chớp mắt, nhìn camera). Rules không đổi. Thử trên Chrome desktop (105–144 FPS).
 - 2026-12-08 Cảnh 3D làm lại asset: người có khung xương đi lại (lang thang trên đảo, đi dạo trên đường), robot lăn quanh, cây cỏ có gió, con đường lát gạch + cột đèn, bệ sân khấu / truss / loa. Rules không đổi. Đã thử trên Chrome desktop (110–145 FPS); **chưa thử điện thoại thật**.
 - 2026-12-06 Bình chọn không giới hạn số người, ô "Trên bục" (số cột bảng vinh danh); trang Quản trị toàn màn hình. Rules chỉ đổi comment.
