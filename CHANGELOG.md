@@ -2,6 +2,19 @@
 
 Ghi lại các thay đổi đáng chú ý của trang YEP 2026. Mục mới nhất ở trên cùng.
 
+## 2026-12-08
+
+### Thêm
+- **Cảnh 3D: nhân vật mới biết đi lại.** Người tỉ lệ cân đối (nam/nữ, sơ mi, vest, váy, áo dài, nhiều kiểu tóc, kính, nhiều màu da) có khung xương; động tác đi, vẫy, giơ tay reo, vỗ tay, nhảy, nắm tay, cầm mic, vẫy cờ. Mỗi người chỉ 2 draw call (SkinnedMesh + viền).
+- Người **lang thang trên mỗi đảo** (né bục, sân khấu, cây, né nhau), người **đi dạo theo nhóm trên con đường** (`PathWalkers`), **robot Key Moment lăn quanh** đảo Sắc Xuân và dừng chào mỗi vòng (mắt LED chớp / cười). File mới `assets/js/world/walkers.js`.
+- **Cây cỏ** (`assets/js/world/plants.js`): cây hoa đa sắc làm lại, cây tán tròn, cây thông gắn đèn, bụi cây, luống hoa, cỏ; lá và cỏ đung đưa theo gió bằng shader.
+
+### Sửa
+- **Con đường**: mặt lát gạch, 6 làn cầu vồng có mũi tên chạy, bó vỉa đèn chấm, dải cỏ hoa, cột đèn treo cờ đuôi nheo; đường tự lượn vòng ngoài các đảo.
+- **Sân khấu**: đảo thành bệ cao có mặt sàn hoa văn, đèn chấm quanh thân, bậc lên; bục lục giác (Bản Sắc), bệ chữ TERUMO (Hoà Sắc), truss lưới + loa line-array + đèn moving-head (Tỏa Sắc), chân đế cổng chào + lễ tân (cổng chào).
+- Máy yếu (`tier-low`): bỏ viền nhân vật, tắt gió, ít người và ít cỏ hơn.
+- Rules không đổi, không cần Publish.
+
 ## 2026-12-06
 
 ### Thêm

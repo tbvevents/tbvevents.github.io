@@ -21,6 +21,9 @@ export const VOTE = [...PARTY, '#14b8a6', '#6366f1'];
 export const INK = '#142850';
 export const WHITE = '#ffffff';
 export const SKIN = '#ffd9b8';
+/** Màu da và màu tóc cho đám đông (characters.js chọn ngẫu nhiên). */
+export const SKINS = ['#ffdcc0', '#f6c9a4', '#eab48c', '#d49a72', '#a8714d'];
+export const HAIRS = ['#1d1512', '#2b1a12', '#3b2416', '#5a3420', '#7a4a2a', '#2a2a35'];
 
 /** Bầu trời ban ngày, sáng dần xuống chân trời. */
 export const SKY = { top: '#1668e8', mid: '#5cb8ff', horizon: '#e9f6ff' };

@@ -10,6 +10,9 @@ import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
 import * as Chapter from './world/chapters.js';
 import { FOG_COLOR, createSky, createGround, createHorizonHaze, Petals, SkyLanterns, createJourneyPath } from './world/decor.js';
 import { Fireworks } from './world/fireworks.js';
+import { setCharacterDetail } from './world/characters.js';
+import { setPlantDetail, tickPlants } from './world/plants.js';
+import { PathWalkers } from './world/walkers.js';
 import { initSkyTap } from './sky-tap.js';
 import { toon, rand } from './world/toon.js';
 import { FIVE } from './world/palette.js';
@@ -64,10 +67,14 @@ export function start({ reduceMotion, isMobile, low, onFirstFrame }) {
   const fireworks = new Fireworks(low ? 3000 : isMobile ? 5000 : 9000);
   scene.add(fireworks.points);
 
+  // máy yếu: bỏ viền nhân vật, bỏ gió cây cỏ
+  setCharacterDetail({ outline: !low });
+  setPlantDetail({ wind: !low });
+
   // dựng các chương, mỗi chương quay về camera của nó
   const stops = STOPS.map((s) => {
     if (!s.build) return null;
-    const g = s.build({ fireworks });
+    const g = s.build({ fireworks, low, isMobile });
     g.position.set(...s.at);
     g.lookAt(s.cam[0], 0, s.cam[2]);
     scene.add(g);
@@ -76,9 +83,15 @@ export function start({ reduceMotion, isMobile, low, onFirstFrame }) {
     return { g, updaters };
   });
 
+  // con đường: đi qua phía trước từng chương, lượn vòng ngoài mép đảo
+  const islands = stops.filter(Boolean).map((c) => ({ x: c.g.position.x, z: c.g.position.z, r: c.g.userData.radius ?? 16 }));
   const pathPts = STOPS.filter((s) => s.build).map((s) => new THREE.Vector3(...s.at).lerp(new THREE.Vector3(s.cam[0], 0, s.cam[2]), 0.62).setY(0));
   pathPts.unshift(new THREE.Vector3(0, 0, 60));
-  scene.add(createJourneyPath(new THREE.CatmullRomCurve3(pathPts)));
+  const road = roadCurve(pathPts, islands);
+  const path = createJourneyPath(road, { low, avoid: islands });
+  scene.add(path);
+  const walkers = new PathWalkers(road, low ? 8 : isMobile ? 12 : 20);
+  scene.add(walkers.group);
 
   const petals = new Petals(reduceMotion ? 120 : low ? 150 : isMobile ? 250 : 450);
   scene.add(petals.points);
@@ -193,7 +206,7 @@ export function start({ reduceMotion, isMobile, low, onFirstFrame }) {
     console.info('[YEP] FPS thấp: tắt bloom, giảm độ phân giải.');
   };
 
-  if (new URLSearchParams(location.search).has('debug')) window.__yep = { THREE, scene, camera, fireworks, state, degrade, get fps() { return fps; } };
+  if (new URLSearchParams(location.search).has('debug')) window.__yep = { THREE, scene, camera, renderer, fireworks, walkers, state, degrade, get fps() { return fps; } };
 
   const camPos = new THREE.Vector3();
   const look = new THREE.Vector3();
@@ -261,6 +274,9 @@ export function start({ reduceMotion, isMobile, low, onFirstFrame }) {
       fireworks.launch(from, from.clone().add(new THREE.Vector3(rand(-3, 3), rand(16, party ? 34 : 26), 0)));
     }
 
+    tickPlants(t);
+    path.userData.update(t);
+    walkers.update(t, dt, camPos);
     fireworks.update(dt);
     petals.update(dt, t, camPos);
     balloons.update(dt, t);
@@ -273,6 +289,27 @@ export function start({ reduceMotion, isMobile, low, onFirstFrame }) {
       playIntro(intro, year, fireworks, reduceMotion);
     }
   });
+}
+
+/**
+ * Đường cong con đường: nối các điểm trước mỗi chương, rồi đẩy mọi đoạn đi xuyên đảo ra ngoài mép
+ * (bán kính đảo + 4,6: đủ nửa mặt đường + bó vỉa + bậc lên), làm mượt vài lượt.
+ */
+function roadCurve(pts, islands) {
+  const P = new THREE.CatmullRomCurve3(pts).getSpacedPoints(300);
+  const push = () => P.forEach((p) => islands.forEach((is) => {
+    const dx = p.x - is.x;
+    const dz = p.z - is.z;
+    const d = Math.hypot(dx, dz) || 1;
+    const R = is.r + 4.6;
+    if (d < R) p.set(is.x + (dx / d) * R, 0, is.z + (dz / d) * R);
+  }));
+  for (let k = 0; k < 4; k++) {
+    push();
+    for (let i = 1; i < P.length - 1; i++) P[i].lerp(P[i - 1].clone().add(P[i + 1]).multiplyScalar(0.5), 0.5);
+  }
+  push();
+  return new THREE.CatmullRomCurve3(P.filter((_, i) => i % 3 === 0 || i === P.length - 1));
 }
 
 function playIntro(intro, year, fireworks, reduceMotion) {

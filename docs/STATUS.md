@@ -1,6 +1,6 @@
 # Trạng thái dự án
 
-_Cập nhật lần cuối: 2026-12-06_
+_Cập nhật lần cuối: 2026-12-08_
 
 ## Đang làm dở
 - **Trang bình chọn**: code xong, đã thử giao diện bằng dữ liệu giả. **Chưa chạy thật với Firebase**: chờ bật Anonymous Auth + Publish rules, rồi thử đầu-cuối (tạo cuộc → stage không đăng nhập → bầu từ 2–3 điện thoại → số trên stage tăng khi trang Quản trị đang mở → Sửa phiếu → đóng → Top N).
@@ -14,6 +14,7 @@ _Cập nhật lần cuối: 2026-12-06_
 - Song ngữ VI/EN cho landing + mini game.
 
 ## Việc gần đây
+- 2026-12-08 Cảnh 3D làm lại asset: người có khung xương đi lại (lang thang trên đảo, đi dạo trên đường), robot lăn quanh, cây cỏ có gió, con đường lát gạch + cột đèn, bệ sân khấu / truss / loa. Rules không đổi. Đã thử trên Chrome desktop (110–145 FPS); **chưa thử điện thoại thật**.
 - 2026-12-06 Bình chọn không giới hạn số người, ô "Trên bục" (số cột bảng vinh danh); trang Quản trị toàn màn hình. Rules chỉ đổi comment.
 - 2026-12-06 Bình chọn: bật/tắt yêu cầu MSNV cho từng cuộc (tắt = mỗi máy 1 phiếu). **Cần Publish lại rules.**
 - 2026-12-06 Bình chọn: stage công khai (máy admin tổng hợp phiếu → `media/results`), admin sửa tay số phiếu (`adjust`); trang Quản trị dạng menu trái / nội dung phải. Rules chỉ đổi comment.

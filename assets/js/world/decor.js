@@ -1,9 +1,10 @@
-// Môi trường & trang trí "Turn Up The Colors": trời ban ngày, đảo sân khấu, cây hoa đa sắc,
-// confetti, bóng bay, con đường cầu vồng, vân tay đa sắc.
+// Môi trường & trang trí "Turn Up The Colors": trời ban ngày, bệ sân khấu, confetti, bóng bay,
+// con đường cầu vồng, vân tay đa sắc. Cây cỏ nằm ở plants.js.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { toon, glow, mesh, rand, pick } from './toon.js';
 import { RAINBOW, PARTY, SKY, FOG, GROUND } from './palette.js';
+import { makeGrass, makeShrubs, makeFlowers } from './plants.js';
 
 export const FOG_COLOR = FOG;
 
@@ -90,14 +91,82 @@ export function createGround() {
   return g;
 }
 
-/** Đảo tròn dưới mỗi chương, viền là vòng 6 sắc phát sáng. */
+/** Chiều cao mặt sàn đảo sân khấu: mọi thứ trên đảo đặt cao hơn mặt đất bằng này. */
+export const PLATFORM_H = 0.35;
+
+let floorTex = null;
+/** Hoa văn mặt sàn: các vòng màu nhạt đồng tâm, vạch chia ô, vân tay mờ ở giữa. */
+function floorTexture() {
+  if (floorTex) return floorTex;
+  const S = 1024;
+  const c = document.createElement('canvas');
+  c.width = c.height = S;
+  const g = c.getContext('2d');
+  g.fillStyle = '#ffffff';
+  g.fillRect(0, 0, S, S);
+  g.translate(S / 2, S / 2);
+  g.lineWidth = 3;
+  g.strokeStyle = '#00000012';
+  for (let i = 0; i < 32; i++) {
+    const a = (i / 32) * Math.PI * 2;
+    g.beginPath();
+    g.moveTo(Math.cos(a) * 150, Math.sin(a) * 150);
+    g.lineTo(Math.cos(a) * 512, Math.sin(a) * 512);
+    g.stroke();
+  }
+  for (let i = 1; i <= 13; i++) {
+    g.beginPath();
+    g.lineWidth = i % 3 ? 3 : 10;
+    g.strokeStyle = (i % 3 ? '#00000010' : RAINBOW[(i / 3) % RAINBOW.length] + '38');
+    g.arc(0, 0, 112 + i * 30, 0, Math.PI * 2);
+    g.stroke();
+  }
+  // vân tay ở tâm
+  g.lineWidth = 8;
+  for (let i = 0; i < 7; i++) {
+    const r = 16 + i * 13;
+    for (let k = 0; k < 2; k++) {
+      g.strokeStyle = RAINBOW[(i + k) % RAINBOW.length] + '55';
+      g.beginPath();
+      const s = rand(0, Math.PI * 2);
+      g.ellipse(0, 0, r, r * 1.18, 0, s + k * Math.PI, s + k * Math.PI + Math.PI * 0.75);
+      g.stroke();
+    }
+  }
+  floorTex = new THREE.CanvasTexture(c);
+  floorTex.colorSpace = THREE.SRGBColorSpace;
+  floorTex.anisotropy = 4;
+  return floorTex;
+}
+
+/**
+ * Bệ sân khấu tròn dưới mỗi chương: thân xanh đậm có đèn chấm, mặt sàn hoa văn, viền LED 6 sắc,
+ * bậc lên ở phía camera (+z). Mặt sàn cao PLATFORM_H.
+ */
 export function islandBase(radius, color = '#ffffff') {
+  const H = PLATFORM_H;
   const g = new THREE.Group();
-  g.add(mesh(new THREE.CylinderGeometry(radius, radius + 1.2, 0.6, 48), toon(color), { p: [0, -0.28, 0] }));
+  g.add(mesh(new THREE.CylinderGeometry(radius + 0.15, radius + 0.55, H + 0.3, 72, 1, true), toon('#26324f'), { p: [0, (H - 0.3) / 2, 0] }));
+  g.add(mesh(new THREE.CircleGeometry(radius + 0.15, 72), toon(color, { map: floorTexture() }), { p: [0, H, 0], r: [-Math.PI / 2, 0, 0] }));
   const arc = (Math.PI * 2) / RAINBOW.length;
   RAINBOW.forEach((col, i) => {
-    g.add(mesh(new THREE.TorusGeometry(radius + 0.25, 0.16, 6, 24, arc * 0.96), glow(col, 1.4), { p: [0, 0.02, 0], r: [Math.PI / 2, 0, i * arc] }));
+    g.add(mesh(new THREE.TorusGeometry(radius + 0.12, 0.13, 6, 24, arc * 0.96), glow(col, 1.4), { p: [0, H + 0.02, 0], r: [Math.PI / 2, 0, i * arc] }));
   });
+  // đèn chấm quanh thân bệ
+  const n = Math.round((Math.PI * 2 * radius) / 1.1);
+  const dots = new THREE.InstancedMesh(new THREE.SphereGeometry(0.09, 8, 6), new THREE.MeshBasicMaterial({ toneMapped: false }), n);
+  const m4 = new THREE.Matrix4();
+  const c = new THREE.Color();
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    dots.setMatrixAt(i, m4.makeTranslation(Math.sin(a) * (radius + 0.42), H * 0.4, Math.cos(a) * (radius + 0.42)));
+    dots.setColorAt(i, c.set(RAINBOW[i % RAINBOW.length]).multiplyScalar(1.6));
+  }
+  g.add(dots);
+  // bậc lên phía trước
+  const step = toon('#f4f7ff');
+  g.add(mesh(new THREE.BoxGeometry(6, H * 0.66, 0.9), step, { p: [0, H * 0.33, radius + 0.45] }));
+  g.add(mesh(new THREE.BoxGeometry(6, H * 0.33, 0.8), step, { p: [0, H * 0.165, radius + 1.2] }));
   return g;
 }
 
@@ -137,61 +206,8 @@ export function makeRainbowArch(radius = 8, thickness = 0.45) {
   return g;
 }
 
-/**
- * Cây hoa nhiều sắc. `palette` là mảng màu hoa; mặc định là cầu vồng.
- * Cành sinh đệ quy; hoa là một InstancedMesh mỗi cây.
- */
-export function makeBlossomTree(palette = RAINBOW, size = 1) {
-  const g = new THREE.Group();
-  const tips = [];
-  const parts = [];
-  const up = new THREE.Vector3(0, 1, 0);
-  const q0 = new THREE.Quaternion();
-  const m0 = new THREE.Matrix4();
-
-  function branch(start, dir, len, radius, depth) {
-    const end = start.clone().addScaledVector(dir, len);
-    const geo = new THREE.CylinderGeometry(radius * 0.65, radius, len, 6);
-    q0.setFromUnitVectors(up, dir);
-    geo.applyMatrix4(m0.compose(start.clone().add(end).multiplyScalar(0.5), q0, new THREE.Vector3(1, 1, 1)));
-    parts.push(geo);
-    if (depth === 0) return tips.push(end);
-    const n = depth > 2 ? 2 : 3;
-    for (let i = 0; i < n; i++) {
-      const d = dir.clone().add(new THREE.Vector3(rand(-0.8, 0.8), rand(0.1, 0.6), rand(-0.8, 0.8))).normalize();
-      branch(end, d, len * rand(0.62, 0.78), radius * 0.62, depth - 1);
-    }
-    tips.push(end);
-  }
-  branch(new THREE.Vector3(), new THREE.Vector3(rand(-0.1, 0.1), 1, rand(-0.1, 0.1)).normalize(), 1.6, 0.22, 4);
-  g.add(new THREE.Mesh(mergeGeometries(parts), toon('#7a5236')));
-
-  const perTip = 7;
-  const blossom = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.16, 0), new THREE.MeshToonMaterial({ color: '#ffffff', emissive: '#3a3a5a', emissiveIntensity: 0.35 }), tips.length * perTip);
-  const m4 = new THREE.Matrix4();
-  const q = new THREE.Quaternion();
-  const c = new THREE.Color();
-  let i = 0;
-  for (const tip of tips) {
-    for (let k = 0; k < perTip; k++) {
-      const p = tip.clone().add(new THREE.Vector3(rand(-0.4, 0.4), rand(-0.25, 0.35), rand(-0.4, 0.4)));
-      q.setFromEuler(new THREE.Euler(rand(0, 6), rand(0, 6), 0));
-      m4.compose(p, q, new THREE.Vector3().setScalar(rand(0.7, 1.4)));
-      blossom.setMatrixAt(i, m4);
-      blossom.setColorAt(i, c.set(pick(palette)));
-      i++;
-    }
-  }
-  g.add(blossom);
-
-  // vài quả cầu sáng treo trên cành
-  for (let k = 0; k < 5; k++) {
-    const tip = pick(tips);
-    g.add(mesh(new THREE.SphereGeometry(0.12, 10, 8), glow(pick(PARTY), 1.4), { p: [tip.x, tip.y - 0.25, tip.z] }));
-  }
-  g.scale.setScalar(size);
-  return g;
-}
+// Cây hoa đã chuyển sang plants.js; giữ export cũ cho các chỗ còn import từ đây.
+export { makeBlossomTree } from './plants.js';
 
 /** Bóng bay: quả cầu thuôn + dây. */
 export function makeBalloon(color, scale = 1) {
@@ -285,39 +301,200 @@ export class SkyLanterns {
   }
 }
 
-/** Con đường cầu vồng 6 làn nối các chương, hai bên là đèn chấm nhiều màu. */
-export function createJourneyPath(curve) {
-  const n = 420;
-  const dots = new THREE.InstancedMesh(new THREE.SphereGeometry(0.16, 8, 6), new THREE.MeshBasicMaterial({ toneMapped: false }), n * 2);
+/** Gạch lát mặt đường (lặp theo chiều dài). */
+function paveTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#f6f2ea';
+  g.fillRect(0, 0, 256, 256);
+  g.strokeStyle = '#e2dace';
+  g.lineWidth = 4;
+  for (let row = 0; row < 8; row++) {
+    const y = row * 32;
+    g.beginPath();
+    g.moveTo(0, y);
+    g.lineTo(256, y);
+    g.stroke();
+    for (let x = row % 2 ? 32 : 0; x < 256; x += 64) {
+      g.beginPath();
+      g.moveTo(x, y);
+      g.lineTo(x, y + 32);
+      g.stroke();
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+/** 6 làn cầu vồng + mũi tên trắng mờ; texture trượt dọc đường thành "dòng sắc màu". */
+function laneTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d');
+  const w = 256 / RAINBOW.length;
+  RAINBOW.forEach((col, i) => {
+    g.fillStyle = col;
+    g.fillRect(i * w, 0, w, 256);
+  });
+  g.fillStyle = '#ffffff99';
+  for (let i = 1; i < RAINBOW.length; i++) g.fillRect(i * w - 1.5, 0, 3, 256);
+  g.strokeStyle = '#ffffff80';
+  g.lineWidth = 20;
+  g.lineJoin = 'round';
+  g.beginPath();
+  g.moveTo(24, 170);
+  g.lineTo(128, 100);
+  g.lineTo(232, 170);
+  g.stroke();
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+/**
+ * Con đường nối các chương: mặt lát gạch rộng 5, 6 làn cầu vồng chạy ở giữa, bó vỉa có đèn chấm,
+ * dải cỏ hai bên (cỏ, bụi, hoa), cột đèn treo cờ đuôi nheo.
+ * `avoid`: [{ x, z, r }] các đảo, để không mọc cỏ / dựng cột đèn đè lên đảo.
+ * userData.update(t) cho làn màu chạy.
+ */
+export function createJourneyPath(curve, { low = false, avoid = [] } = {}) {
+  const g = new THREE.Group();
+  const HALF = 2.5;
+  const CURB = 0.35;
+  const VERGE = 3.2;
+  const len = curve.getLength();
+  const N = Math.round(len / 0.5);
+  const P = curve.getSpacedPoints(N);
+  const SD = P.map((_, i) => {
+    const t = curve.getTangentAt(i / N);
+    return new THREE.Vector3(-t.z, 0, t.x).normalize();
+  });
+
+  /** Dải chạy dọc đường từ lề a (cao ya) sang lề b (cao yb); toạ độ v của UV = quãng đường / vLen. */
+  const strip = (a, ya, b, yb, vLen = 1) => {
+    const pos = new Float32Array((N + 1) * 6);
+    const uv = new Float32Array((N + 1) * 4);
+    const idx = [];
+    for (let i = 0; i <= N; i++) {
+      const p = P[i];
+      const s = SD[i];
+      const v = (i / N) * len / vLen;
+      pos.set([p.x + s.x * a, ya, p.z + s.z * a, p.x + s.x * b, yb, p.z + s.z * b], i * 6);
+      uv.set([0, v, 1, v], i * 4);
+      if (i < N) {
+        const k = i * 2;
+        idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2);
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    geo.setIndex(idx);
+    geo.computeVertexNormals();
+    return geo;
+  };
+
+  g.add(new THREE.Mesh(strip(-HALF, 0.05, HALF, 0.05, 5), toon('#ffffff', { map: paveTexture() })));
+  const lanes = laneTexture();
+  g.add(new THREE.Mesh(strip(-1.4, 0.07, 1.4, 0.07, 4), new THREE.MeshBasicMaterial({ map: lanes, toneMapped: false, color: new THREE.Color(1.08, 1.08, 1.08) })));
+
+  // bó vỉa + dải cỏ
+  const curb = [];
+  const verge = [];
+  for (const s of [-1, 1]) {
+    const a = s * HALF;
+    const b = s * (HALF + CURB);
+    curb.push(strip(a, 0, a, 0.22), strip(Math.min(a, b), 0.22, Math.max(a, b), 0.22), strip(b, 0.22, b, 0));
+    const v0 = s * (HALF + CURB);
+    const v1 = s * (HALF + CURB + VERGE);
+    verge.push(strip(Math.min(v0, v1), 0.02, Math.max(v0, v1), 0.02));
+  }
+  g.add(new THREE.Mesh(mergeGeometries(curb), toon('#f4f7ff', { side: THREE.DoubleSide })));
+  g.add(new THREE.Mesh(mergeGeometries(verge), toon('#9fdc84', { emissive: '#9fdc84', emissiveIntensity: 0.25 })));
+
+  const onIsland = (x, z, m = 0.8) => avoid.some((is) => (x - is.x) ** 2 + (z - is.z) ** 2 < (is.r + m) ** 2);
+  const at = (u, off) => {
+    const i = Math.round(u * N);
+    return { x: P[i].x + SD[i].x * off, z: P[i].z + SD[i].z * off, i };
+  };
+
+  // đèn chấm trên bó vỉa
+  const nDots = Math.round(len / 1.1);
+  const dots = new THREE.InstancedMesh(new THREE.SphereGeometry(0.11, 8, 6), new THREE.MeshBasicMaterial({ toneMapped: false }), nDots * 2);
   const m4 = new THREE.Matrix4();
   const c = new THREE.Color();
-  const side = new THREE.Vector3();
-  for (let i = 0; i < n; i++) {
-    const t = i / (n - 1);
-    const p = curve.getPointAt(t);
-    const tan = curve.getTangentAt(t);
-    side.set(-tan.z, 0, tan.x).normalize();
+  for (let i = 0; i < nDots; i++) {
     [-1, 1].forEach((s, k) => {
-      m4.makeTranslation(p.x + side.x * s * 2, 0.12, p.z + side.z * s * 2);
-      dots.setMatrixAt(i * 2 + k, m4);
+      const q = at(i / (nDots - 1), s * (HALF + CURB / 2));
+      dots.setMatrixAt(i * 2 + k, m4.makeTranslation(q.x, 0.27, q.z));
       dots.setColorAt(i * 2 + k, c.set(RAINBOW[i % RAINBOW.length]).multiplyScalar(1.6));
     });
   }
-  const g = new THREE.Group();
   g.add(dots);
 
-  // 6 làn màu song song
-  const pts = curve.getSpacedPoints(400);
-  const lane = 1.6 / RAINBOW.length;
-  RAINBOW.forEach((col, k) => {
-    const off = -0.8 + lane * (k + 0.5);
-    const lanePts = pts.map((p, i) => {
-      const tan = curve.getTangentAt(i / 400);
-      return new THREE.Vector3(p.x - tan.z * off, 0.04, p.z + tan.x * off);
-    });
-    const ribbon = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(lanePts), 400, lane * 0.5, 3, false), glow(col, 1.05));
-    ribbon.scale.y = 0.04;
-    g.add(ribbon);
+  // cột đèn + cờ đuôi nheo, xen kẽ hai bên
+  const lampGeo = mergeGeometries([
+    new THREE.CylinderGeometry(0.16, 0.2, 0.3, 10).translate(0, 0.15, 0),
+    new THREE.CylinderGeometry(0.055, 0.065, 3.3, 8).translate(0, 1.65, 0),
+    new THREE.TorusGeometry(0.35, 0.045, 6, 10, Math.PI / 2).rotateZ(Math.PI / 2).translate(0.35, 3.3, 0),
+    new THREE.CylinderGeometry(0.045, 0.045, 0.35, 6).rotateZ(Math.PI / 2).translate(0.52, 3.65, 0),
+    new THREE.ConeGeometry(0.22, 0.2, 12).translate(0.7, 3.55, 0),
+  ]);
+  const flagShape = new THREE.Shape([
+    new THREE.Vector2(0, 0),
+    new THREE.Vector2(0.45, 0),
+    new THREE.Vector2(0.45, -0.9),
+    new THREE.Vector2(0.225, -0.68),
+    new THREE.Vector2(0, -0.9),
+  ]);
+  const flagGeo = new THREE.ShapeGeometry(flagShape).translate(0.1, 3.0, 0);
+  const spots = [];
+  const gap = low ? 24 : 16;
+  for (let d = gap / 2, k = 0; d < len; d += gap, k++) {
+    const s = k % 2 ? 1 : -1;
+    const q = at(d / len, s * (HALF + CURB + 0.6));
+    if (onIsland(q.x, q.z, 1.2)) continue;
+    const dir = SD[q.i].clone().multiplyScalar(-s); // tay đèn chìa ra phía lòng đường
+    spots.push({ x: q.x, z: q.z, yaw: Math.atan2(-dir.z, dir.x), dir });
+  }
+  const lamps = new THREE.InstancedMesh(lampGeo, toon('#f4f7ff'), spots.length);
+  const bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.15, 10, 8), new THREE.MeshBasicMaterial({ toneMapped: false }), spots.length);
+  const flags = new THREE.InstancedMesh(flagGeo, toon('#ffffff', { side: THREE.DoubleSide, emissive: '#ffffff', emissiveIntensity: 0.2 }), spots.length);
+  const q4 = new THREE.Quaternion();
+  const up = new THREE.Vector3(0, 1, 0);
+  const one = new THREE.Vector3(1, 1, 1);
+  spots.forEach((s, i) => {
+    q4.setFromAxisAngle(up, s.yaw);
+    m4.compose(new THREE.Vector3(s.x, 0.02, s.z), q4, one);
+    lamps.setMatrixAt(i, m4);
+    flags.setMatrixAt(i, m4);
+    flags.setColorAt(i, c.set(PARTY[i % PARTY.length]));
+    bulbs.setMatrixAt(i, m4.makeTranslation(s.x + s.dir.x * 0.7, 3.42, s.z + s.dir.z * 0.7));
+    bulbs.setColorAt(i, c.set(RAINBOW[i % RAINBOW.length]).multiplyScalar(2));
   });
+  g.add(lamps, bulbs, flags);
+
+  // cỏ, bụi cây, hoa trên dải cỏ
+  const scatter = (count, o0, o1) => {
+    const out = [];
+    for (let i = 0; i < count; i++) {
+      const s = Math.random() < 0.5 ? -1 : 1;
+      const q = at(Math.random(), s * (HALF + CURB + rand(o0, o1)));
+      if (!onIsland(q.x, q.z)) out.push(q);
+    }
+    return out;
+  };
+  const k = len / 100;
+  g.add(makeGrass(scatter(Math.round(k * (low ? 300 : 900)), 0.15, VERGE - 0.1), 0.02));
+  g.add(makeShrubs(scatter(Math.round(k * (low ? 6 : 12)), 1.4, VERGE - 0.5), 0.02));
+  g.add(makeFlowers(scatter(Math.round(k * (low ? 60 : 160)), 0.2, VERGE - 0.2), PARTY, 0.02));
+
+  g.userData.update = (t) => (lanes.offset.y = -t * 0.12);
   return g;
 }
