@@ -10,7 +10,7 @@ import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
 import * as Chapter from './world/chapters.js';
 import { FOG_COLOR, createSky, createGround, createHorizonHaze, Petals, SkyLanterns, createJourneyPath } from './world/decor.js';
 import { Fireworks } from './world/fireworks.js';
-import { setCharacterDetail } from './world/characters.js';
+import { setCharacterDetail, CHAR_CAM } from './world/characters.js';
 import { setPlantDetail, tickPlants } from './world/plants.js';
 import { PathWalkers } from './world/walkers.js';
 import { initSkyTap } from './sky-tap.js';
@@ -68,7 +68,7 @@ export function start({ reduceMotion, isMobile, low, onFirstFrame }) {
   scene.add(fireworks.points);
 
   // máy yếu: bỏ viền nhân vật, bỏ gió cây cỏ
-  setCharacterDetail({ outline: !low });
+  setCharacterDetail({ outline: !low, lod: low ? 'lo' : 'auto' });
   setPlantDetail({ wind: !low });
 
   // dựng các chương, mỗi chương quay về camera của nó
@@ -240,6 +240,7 @@ export function start({ reduceMotion, isMobile, low, onFirstFrame }) {
     right.subVectors(look, camPos).cross(camera.up).normalize();
     camPos.addScaledVector(right, smoothPointer.x * 1.4).add(new THREE.Vector3(0, smoothPointer.y * 0.8, 0));
     camera.position.copy(camPos);
+    CHAR_CAM.copy(camPos);
     camera.lookAt(look);
     haze.position.set(camPos.x, 50, camPos.z);
 

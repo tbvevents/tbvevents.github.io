@@ -10,6 +10,8 @@ Ghi lại các thay đổi đáng chú ý của trang YEP 2026. Mục mới nh�
 - **Cây cỏ** (`assets/js/world/plants.js`): cây hoa đa sắc làm lại, cây tán tròn, cây thông gắn đèn, bụi cây, luống hoa, cỏ; lá và cỏ đung đưa theo gió bằng shader.
 
 ### Sửa
+- **Nhân vật người chi tiết hơn** (khi ở gần camera; ở xa vẫn dùng bản đơn giản để giữ FPS): đầu nắn có cằm, gò má; mặt kiểu hoạt hình 3D (mắt có lòng trắng, tròng, đồng tử, chấm sáng, viền mi, lông mày cong, mũi, môi); tóc chia lọn có vệt sáng, mái, đuôi tóc; bàn tay có ngón; tay chân liền một khối gập mềm ở khuỷu, gối.
+- **Chuyển động mượt hơn**: chuyển động tác bằng lò xo, đi ↔ đứng hoà theo tốc độ (tăng / giảm tốc dần, quay người mượt, nghiêng khi rẽ), dáng đi có gót chạm – đẩy mũi; chớp mắt, nhìn về camera, mở miệng khi reo / nói, đuôi tóc lắc theo quán tính, cử chỉ vặt khi đứng (xem đồng hồ, vuốt tóc, nhìn quanh).
 - **Con đường**: mặt lát gạch, 6 làn cầu vồng có mũi tên chạy, bó vỉa đèn chấm, dải cỏ hoa, cột đèn treo cờ đuôi nheo; đường tự lượn vòng ngoài các đảo.
 - **Sân khấu**: đảo thành bệ cao có mặt sàn hoa văn, đèn chấm quanh thân, bậc lên; bục lục giác (Bản Sắc), bệ chữ TERUMO (Hoà Sắc), truss lưới + loa line-array + đèn moving-head (Tỏa Sắc), chân đế cổng chào + lễ tân (cổng chào).
 - Máy yếu (`tier-low`): bỏ viền nhân vật, tắt gió, ít người và ít cỏ hơn.
