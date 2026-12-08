@@ -2,6 +2,18 @@
 
 Ghi lại các thay đổi đáng chú ý của trang YEP 2026. Mục mới nhất ở trên cùng.
 
+## 2026-12-09
+
+### Thêm
+- **Cảnh 3D: nhân vật chibi từ file GLB** thay cho người dựng bằng code. Dùng pack *Mini Characters* của Kenney (CC0, miễn phí cả mục đích thương mại): 11 nhân vật (6 nữ, 5 nam; bỏ cảnh sát và cướp biển), một ảnh màu 10 KB, tổng ~1 MB trong `assets/models/chibi/`. File GLB đã bỏ animation trùng lặp; clip `idle` / `walk` dùng chung trong `anims.glb`.
+- Module mới `assets/js/world/chibi.js`: tải model trước khi dựng cảnh, mỗi người một bản clone + AnimationMixer. Đi bộ theo quãng đường nên chân không trượt; vẫy tay, giơ tay reo, vỗ tay, nhảy, cầm mic, vẫy cờ, nắm tay vòng tròn ghi đè lên xương bằng code; vẫn nhìn camera, nghiêng khi rẽ, cầm bóng bay / vòng tay phát sáng.
+- Tải GLB lỗi → tự dùng người dựng bằng code như cũ (`characters.js`), cảnh vẫn chạy.
+
+### Sửa
+- Máy yếu (`tier-low`): chỉ tải 6 model, ít người hơn (hệ số đám đông 0,45 → 0,35, người đi trên đường 8 → 6).
+- Vòng tròn nắm tay (Hoà Sắc) rộng hơn cho vừa dáng chibi.
+- Rules không đổi, không cần Publish.
+
 ## 2026-12-08
 
 ### Thêm

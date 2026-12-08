@@ -73,7 +73,8 @@ Trong HTML dùng `data-i18n="khoá"` (văn bản), `data-i18n-html` (có thẻ `
 | `assets/js/scene.js` | Renderer, bloom, camera chạy theo scroll (mảng `STOPS`), pháo hoa, tự hạ cấu hình khi FPS thấp |
 | `assets/js/world/palette.js` | Bảng màu dùng chung cho 3D và canvas |
 | `assets/js/world/chapters.js` | Cảnh 3D: hero, 4 chương (bục 5 sắc, khối chữ TERUMO, sân khấu LED, robot vân tay), cổng chào |
-| `assets/js/world/characters.js` | Nhân vật nhỏ nhiều màu, robot vân tay, cúp |
+| `assets/js/world/chibi.js`, `assets/models/chibi/` | Nhân vật chibi GLB (Kenney *Mini Characters*, CC0): tải model, clip idle/walk, động tác tiệc |
+| `assets/js/world/characters.js` | `makePerson` (trả về chibi khi đã tải; người dựng bằng code nếu tải GLB lỗi), robot vân tay, cúp |
 | `assets/js/world/decor.js` | Bầu trời ban ngày, tia cầu vồng, đảo nền, vân tay, cổng cầu vồng, cây nhiều màu, confetti, bóng bay |
 | `assets/js/world/fireworks.js` | Hệ hạt pháo hoa 5 sắc (hiện rõ cả trên nền trời sáng) |
 | `assets/js/firebase.js`, `leaderboard.js` | Kết nối Firestore, Top 10 realtime trên landing page |
@@ -90,6 +91,11 @@ Thêm điểm dừng mới: thêm một `<section data-step>` trong HTML, một 
 Thư viện (CDN, phiên bản cố định): three.js 0.170.0, GSAP 3.13.0, @splinetool/viewer 2.0.64 (chỉ tải khi có `splineScene`), qrcode-generator 2.0.4 (mã QR trang bình chọn).
 
 Thêm `?debug` vào URL để truy cập scene qua `window.__yep` trong DevTools.
+
+### Nhân vật chibi (GLB)
+
+Model người lấy từ [Kenney – Mini Characters](https://kenney.nl/assets/mini-characters) (CC0, không bắt buộc ghi công; giấy phép ở `assets/models/chibi/License.txt`). Mỗi file nhân vật đã bỏ animation; hai clip dùng chung (`idle`, `walk`) nằm trong `anims.glb`.
+Đổi / thêm model: đặt file `.glb` cùng khung xương Kenney (xương `root`, `torso`, `head`, `arm-left`, `arm-right`, `leg-left`, `leg-right`) vào `assets/models/chibi/` rồi thêm tên vào `FEMALE` / `MALE` (và `*_LOW` cho máy yếu) trong [`assets/js/world/chibi.js`](assets/js/world/chibi.js). Động tác tiệc (vẫy, reo, vỗ tay…) là bảng `POSES` trong cùng file.
 
 ## Mini game & bảng xếp hạng (Firebase miễn phí)
 

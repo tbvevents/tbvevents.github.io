@@ -1,6 +1,6 @@
 # Trạng thái dự án
 
-_Cập nhật lần cuối: 2026-12-08_
+_Cập nhật lần cuối: 2026-12-09_
 
 ## Đang làm dở
 - **Trang bình chọn**: code xong, đã thử giao diện bằng dữ liệu giả. **Chưa chạy thật với Firebase**: chờ bật Anonymous Auth + Publish rules, rồi thử đầu-cuối (tạo cuộc → stage không đăng nhập → bầu từ 2–3 điện thoại → số trên stage tăng khi trang Quản trị đang mở → Sửa phiếu → đóng → Top N).
@@ -14,6 +14,7 @@ _Cập nhật lần cuối: 2026-12-08_
 - Song ngữ VI/EN cho landing + mini game.
 
 ## Việc gần đây
+- 2026-12-09 Nhân vật người đổi sang chibi GLB (Kenney Mini Characters, CC0, ~1 MB, `chibi.js`); tải lỗi thì dùng người dựng bằng code. Rules không đổi. Thử Chrome desktop 114–144 FPS; **chưa thử điện thoại thật**.
 - 2026-12-08 Nhân vật người phong cách tả thực theo ảnh mẫu (áo thun / caro / blouse + jean, váy, boot, sneaker; mặt + tóc người thật; dáng đan tay, đút túi). Rules không đổi. Thử Chrome desktop 100–145 FPS.
 - 2026-12-08 Nhân vật người chi tiết hơn (mặt hoạt hình 3D, tóc lọn, ngón tay; bản chi tiết chỉ khi gần camera) + chuyển động mượt (lò xo, tăng/giảm tốc, chớp mắt, nhìn camera). Rules không đổi. Thử trên Chrome desktop (105–144 FPS).
 - 2026-12-08 Cảnh 3D làm lại asset: người có khung xương đi lại (lang thang trên đảo, đi dạo trên đường), robot lăn quanh, cây cỏ có gió, con đường lát gạch + cột đèn, bệ sân khấu / truss / loa. Rules không đổi. Đã thử trên Chrome desktop (110–145 FPS); **chưa thử điện thoại thật**.

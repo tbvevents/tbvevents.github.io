@@ -12,7 +12,7 @@ Hướng dẫn cho người dùng/BTC nằm ở `README.md`; file này chỉ ghi
 ## Bản đồ code
 | Khu vực | File |
 | --- | --- |
-| Landing 3D | `index.html` (script phân hạng `lite`/`tier-low`/`tier-full` trong `<head>`), `assets/js/main.js` (nội dung + UI, tải động `scene.js`), `assets/js/scene.js` (mảng `STOPS` ↔ `<section data-step>`), `assets/js/world/*` (chapters, characters [người có khung xương + `POSES`], walkers [lang thang, diễn, robot tuần tra, người đi trên đường], plants [cây cỏ + gió shader], decor [bệ đảo, con đường], fireworks, palette, sfx, toon), `sky-tap.js`, `music.js` |
+| Landing 3D | `index.html` (script phân hạng `lite`/`tier-low`/`tier-full` trong `<head>`), `assets/js/main.js` (nội dung + UI, tải động `scene.js`), `assets/js/scene.js` (mảng `STOPS` ↔ `<section data-step>`), `assets/js/world/*` (chapters, chibi [người chibi GLB `assets/models/chibi/` + `POSES` ghi đè xương], characters [`makePerson` → chibi; người dựng bằng code chỉ là dự phòng khi tải GLB lỗi], walkers [lang thang, diễn, robot tuần tra, người đi trên đường], plants [cây cỏ + gió shader], decor [bệ đảo, con đường], fireworks, palette, sfx, toon), `sky-tap.js`, `music.js` |
 | Nội dung sự kiện | `assets/js/config.js`: `EVENT`, `FIREBASE`, `GAMES`, `AGENDA` |
 | i18n VI/EN | `assets/js/i18n.js` (`t`, `tn`, `L`, `onLangChange`), `assets/js/i18n-strings.js` (`'key': [vi, en]`) |
 | Firestore dùng chung | `assets/js/firebase.js` (Top 10), `leaderboard.js` |

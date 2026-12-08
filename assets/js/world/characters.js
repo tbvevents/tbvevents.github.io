@@ -1,4 +1,5 @@
 // Nhân vật cho "Turn Up The Colors": đồng nghiệp đi tiệc (có khung xương, đi lại, vẫy tay, nhảy…),
+// mặc định là chibi GLB (chibi.js); người dựng bằng code bên dưới chỉ dùng khi tải GLB lỗi.
 // robot Key Moment, cúp vinh danh. Mọi hàm trả về THREE.Group; userData.update(t, dt) tạo chuyển động.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -22,6 +23,12 @@ export function setCharacterDetail({ outline = true, lod = 'auto', near = 30 } =
   OUTLINE = outline;
   LOD = lod;
   NEAR = near;
+}
+
+let personFactory = null;
+/** chibi.js đăng ký khi đã tải xong model GLB: từ đó makePerson() trả về người chibi; chưa / lỗi thì dùng người dựng bằng code dưới đây. */
+export function usePersonFactory(fn) {
+  personFactory = fn;
 }
 
 const SPH = new THREE.SphereGeometry(1, 14, 10);
@@ -1008,6 +1015,27 @@ const flagMats = new Map();
 const flagMat = (c) => flagMats.get(c) || flagMats.set(c, toon(c, { side: THREE.DoubleSide, emissive: c, emissiveIntensity: 0.3 })).get(c);
 
 /**
+ * Gắn đạo cụ o.prop ('bracelet' | 'flag' | 'mic' | 'balloon') vào `hand` (trục -y dọc cánh tay, đơn vị cảnh).
+ * Bóng bay không gắn vào tay mà thả trong g: trả về nó để người gọi cho bay theo tay; còn lại trả null.
+ */
+export function attachProp(o, hand, g) {
+  if (o.prop === 'bracelet') {
+    hand.add(mesh(BRACELET, glow(o.color, 2.2), { p: [0, 0.01, 0], r: [Math.PI / 2, 0, 0] }));
+  } else if (o.prop === 'flag') {
+    hand.add(mesh(POLE, toon('#7a4a1a'), { p: [0, -0.5, 0.03] }));
+    hand.add(mesh(FLAG, flagMat(o.color), { p: [0.28, -1.0, 0.03] }));
+  } else if (o.prop === 'mic') {
+    hand.add(mesh(MIC, toon('#333344'), { p: [0, -0.1, 0.03] }));
+    hand.add(mesh(SPH, toon('#c8ccd6'), { p: [0, -0.22, 0.03], s: 0.045 }));
+  } else if (o.prop === 'balloon') {
+    const float = makeBalloon(o.accent, 0.8);
+    g.add(float);
+    return float;
+  }
+  return null;
+}
+
+/**
  * Một đồng nghiệp đi tiệc. Mọi tham số đều tuỳ chọn (thiếu thì chọn ngẫu nhiên):
  * color (sắc áo), gender, outfit (tee, plaid, blouse, shirt, blazer, sundress, skirt, dress, aodai), hair, hairColor, skin, iris, lip,
  * pants, shoe (boots, sneakers, loafers, flats, heels), shoes (màu), accent, glasses, stand (relaxed, clasp, pocket),
@@ -1018,6 +1046,7 @@ const flagMat = (c) => flagMats.get(c) || flagMats.set(c, toon(c, { side: THREE.
  * userData.speed (đv/giây) và userData.turnRate (rad/giây) do người điều khiển ghi vào để hoà dáng đi, nghiêng khi rẽ.
  */
 export function makePerson(opts = {}) {
+  if (personFactory) return personFactory(opts);
   const o = randomLook(opts.color);
   for (const k in opts) if (opts[k] !== undefined) o[k] = opts[k];
   if (!OUTFITS[o.outfit]) o.outfit = 'tee';
@@ -1063,19 +1092,7 @@ export function makePerson(opts = {}) {
   setHi(false);
 
   const hand = bones[B.hd[1]];
-  let float = null;
-  if (o.prop === 'bracelet') {
-    hand.add(mesh(BRACELET, glow(o.color, 2.2), { p: [0, 0.01, 0], r: [Math.PI / 2, 0, 0] }));
-  } else if (o.prop === 'flag') {
-    hand.add(mesh(POLE, toon('#7a4a1a'), { p: [0, -0.5, 0.03] }));
-    hand.add(mesh(FLAG, flagMat(o.color), { p: [0.28, -1.0, 0.03] }));
-  } else if (o.prop === 'mic') {
-    hand.add(mesh(MIC, toon('#333344'), { p: [0, -0.1, 0.03] }));
-    hand.add(mesh(SPH, toon('#c8ccd6'), { p: [0, -0.22, 0.03], s: 0.045 }));
-  } else if (o.prop === 'balloon') {
-    float = makeBalloon(o.accent, 0.8);
-    g.add(float);
-  }
+  const float = attachProp(o, hand, g);
 
   g.add(blobShadow(1.1));
   g.scale.setScalar(o.scale ?? 1);

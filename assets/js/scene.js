@@ -11,6 +11,7 @@ import * as Chapter from './world/chapters.js';
 import { FOG_COLOR, createSky, createGround, createHorizonHaze, Petals, SkyLanterns, createJourneyPath } from './world/decor.js';
 import { Fireworks } from './world/fireworks.js';
 import { setCharacterDetail, CHAR_CAM } from './world/characters.js';
+import { loadChibi } from './world/chibi.js';
 import { setPlantDetail, tickPlants } from './world/plants.js';
 import { PathWalkers } from './world/walkers.js';
 import { initSkyTap } from './sky-tap.js';
@@ -44,7 +45,13 @@ const STOPS = [
  * @param {boolean} o.low  máy yếu: bỏ bloom/MSAA, pixel ratio 1, ít hạt hơn
  * @param {() => void} o.onFirstFrame  gọi khi khung hình đầu tiên đã vẽ (ẩn loader, chạy chữ)
  */
-export function start({ reduceMotion, isMobile, low, onFirstFrame }) {
+export async function start(o) {
+  // tải nhân vật chibi (GLB) trước khi dựng các chương; lỗi thì dùng người dựng bằng code
+  await loadChibi({ low: o.low }).catch((err) => console.warn('[YEP] Không tải được nhân vật GLB, dùng bản dựng bằng code.', err));
+  run(o);
+}
+
+function run({ reduceMotion, isMobile, low, onFirstFrame }) {
   const canvas = document.getElementById('webgl');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: low ? 'default' : 'high-performance' });
   renderer.setPixelRatio(low ? 1 : Math.min(devicePixelRatio, isMobile ? 1.5 : 2));
@@ -90,7 +97,7 @@ export function start({ reduceMotion, isMobile, low, onFirstFrame }) {
   const road = roadCurve(pathPts, islands);
   const path = createJourneyPath(road, { low, avoid: islands });
   scene.add(path);
-  const walkers = new PathWalkers(road, low ? 8 : isMobile ? 12 : 20);
+  const walkers = new PathWalkers(road, low ? 6 : isMobile ? 12 : 20);
   scene.add(walkers.group);
 
   const petals = new Petals(reduceMotion ? 120 : low ? 150 : isMobile ? 250 : 450);

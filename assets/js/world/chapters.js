@@ -25,7 +25,7 @@ function place(parent, obj, x, z, ry = 0, y = 0) {
 let Q = 1;
 const qn = (n) => Math.max(1, Math.round(n * Q));
 function setTier({ low = false, isMobile = false } = {}) {
-  Q = low ? 0.45 : isMobile ? 0.7 : 1;
+  Q = low ? 0.35 : isMobile ? 0.7 : 1;
 }
 
 /** Đảo sân khấu: trả về { root, g }; mọi thứ đặt trong g (đã nâng lên mặt sàn). */
@@ -230,7 +230,7 @@ export function buildHoaSac(opts) {
     { x0: -8.5, x1: 8.5, z0: -7.7, z1: -4.3 }, // bệ chữ TERUMO
     { x: -7.4, z: -9, r: 1.6 },
     { x: 7.4, z: -9, r: 1.6 },
-    { x: 0, z: 4, r: 4.4 }, // vòng tròn nắm tay
+    { x: 0, z: 4, r: 5 }, // vòng tròn nắm tay
   ];
 
   // bệ + T-E-R-U-M-O: 6 khối màu, các sắc màu hội tụ thành một TERUMO
@@ -254,12 +254,12 @@ export function buildHoaSac(opts) {
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2;
     const p = makePerson({ color: PARTY[i % PARTY.length], prop: i % 3 ? null : 'bracelet', act: 'holdHands', phase: 0, scale: 0.95 });
-    p.position.set(Math.sin(a) * 3, 0, Math.cos(a) * 3);
+    p.position.set(Math.sin(a) * 3.6, 0, Math.cos(a) * 3.6);
     p.rotation.y = a + Math.PI;
     circle.add(p);
     ring.push(p);
   }
-  circle.add(mesh(new THREE.CircleGeometry(2.2, 40), glow('#ffffff', 1.1), { r: [-Math.PI / 2, 0, 0], p: [0, 0.03, 0] }));
+  circle.add(mesh(new THREE.CircleGeometry(2.7, 40), glow('#ffffff', 1.1), { r: [-Math.PI / 2, 0, 0], p: [0, 0.03, 0] }));
   circle.position.set(0, 0, 4);
   circle.userData.update = (time) => {
     circle.rotation.y = time * 0.15;
