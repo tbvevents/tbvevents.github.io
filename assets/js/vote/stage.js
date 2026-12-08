@@ -223,10 +223,9 @@ function run(api, qr) {
         <div class="st-block"></div>
       </div>`;
     }).join('');
-    // ngoài bục: danh sách dọc, --n để hàng co lại vừa màn hình
+    // ngoài bục: danh sách dọc bên phải (nhiều người thì khung tự cuộn)
     const rest = top.slice(podium.length);
     $('#st-board').classList.toggle('has-rest', rest.length > 0);
-    $('#st-rest').style.setProperty('--n', String(Math.max(1, rest.length)));
     $('#st-rest').innerHTML = rest.map((r, k) => `
       <li style="--c:${api.colorOf(r.i)};--k:${k}">
         <span class="st-rank">${r.rank}</span>
