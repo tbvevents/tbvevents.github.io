@@ -12,6 +12,7 @@ Ghi lại các thay đổi đáng chú ý của trang YEP 2026. Mục mới nh�
 ### Sửa
 - Máy yếu (`tier-low`): chỉ tải 6 model, ít người hơn (hệ số đám đông 0,45 → 0,35, người đi trên đường 8 → 6).
 - Vòng tròn nắm tay (Hoà Sắc) rộng hơn cho vừa dáng chibi.
+- **Bình chọn – bảng vinh danh** (`stage.html`): người trong Top N nhưng không lên bục giờ hiện thành danh sách dọc bên phải (bục 70% : danh sách 30%) thay vì dàn ngang dưới bục (tên bị cắt). Hàng tự co theo số người để vừa màn hình sân khấu; điện thoại dọc: bục giữ nguyên chiều cao, danh sách bên dưới, cuộn xuống.
 - Rules không đổi, không cần Publish.
 
 ## 2026-12-08

@@ -223,8 +223,12 @@ function run(api, qr) {
         <div class="st-block"></div>
       </div>`;
     }).join('');
-    $('#st-rest').innerHTML = top.slice(podium.length).map((r) => `
-      <li style="--c:${api.colorOf(r.i)}">
+    // ngoài bục: danh sách dọc, --n để hàng co lại vừa màn hình
+    const rest = top.slice(podium.length);
+    $('#st-board').classList.toggle('has-rest', rest.length > 0);
+    $('#st-rest').style.setProperty('--n', String(Math.max(1, rest.length)));
+    $('#st-rest').innerHTML = rest.map((r, k) => `
+      <li style="--c:${api.colorOf(r.i)};--k:${k}">
         <span class="st-rank">${r.rank}</span>
         ${api.avatarHtml(r.c, r.i, imgs, 'st-ava st-ava-sm')}
         <span class="st-name">${api.esc(r.c.name)}</span>

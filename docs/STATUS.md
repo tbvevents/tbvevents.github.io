@@ -14,6 +14,7 @@ _Cập nhật lần cuối: 2026-12-09_
 - Song ngữ VI/EN cho landing + mini game.
 
 ## Việc gần đây
+- 2026-12-09 Bảng vinh danh: bục bên trái 70%, người ngoài bục danh sách dọc bên phải 30%; điện thoại dọc cuộn xuống. Rules không đổi.
 - 2026-12-09 Nhân vật người đổi sang chibi GLB (Kenney Mini Characters, CC0, ~1 MB, `chibi.js`); tải lỗi thì dùng người dựng bằng code. Rules không đổi. Thử Chrome desktop 114–144 FPS; **chưa thử điện thoại thật**.
 - 2026-12-08 Nhân vật người phong cách tả thực theo ảnh mẫu (áo thun / caro / blouse + jean, váy, boot, sneaker; mặt + tóc người thật; dáng đan tay, đút túi). Rules không đổi. Thử Chrome desktop 100–145 FPS.
 - 2026-12-08 Nhân vật người chi tiết hơn (mặt hoạt hình 3D, tóc lọn, ngón tay; bản chi tiết chỉ khi gần camera) + chuyển động mượt (lò xo, tăng/giảm tốc, chớp mắt, nhìn camera). Rules không đổi. Thử trên Chrome desktop (105–144 FPS).
