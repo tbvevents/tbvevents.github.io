@@ -15,9 +15,12 @@
   <link rel="stylesheet" href="assets/css/vote.css" />
   <script type="module" src="assets/js/i18n.js"></script>
   <script type="module" src="assets/js/vote/stage.js"></script>
+  <!-- CSS tuỳ chỉnh do admin đặt cho từng cuộc (Quản trị → Bình chọn → Nền màn hình chính) -->
+  <style id="st-custom"></style>
 </head>
 <body class="st">
   <div class="st-bg" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="st-kv" id="st-kv" aria-hidden="true"></div>
 
   <!-- đang tải / thiếu ?p= / không có cuộc bình chọn (trang công khai, không cần đăng nhập) -->
   <section id="st-gate" class="card st-gate">

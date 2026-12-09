@@ -40,6 +40,7 @@ const ms = (ts) => (ts?.toMillis ? ts.toMillis() : null);
 
 /** Chuẩn hoá doc poll: openAt / closeAt thành mili-giây (null nếu chưa đặt). */
 export function normPoll(id, data) {
+  const maxBallots = Math.max(0, Math.floor(Number(data.maxBallots) || 0));
   return {
     id,
     title: data.title ?? { vi: '', en: '' },
@@ -51,8 +52,20 @@ export function normPoll(id, data) {
     closeAt: ms(data.closeAt),
     adjust: data.adjust ?? {},   // { id: số phiếu cộng / trừ tay } do admin chỉnh
     requireMsnv: data.requireMsnv !== false,   // mặc định bật; tắt = ai cũng bầu được, mỗi máy 1 phiếu
+    maxBallots,                                // trần tổng số phiếu; 0 = không giới hạn
+    autoFill: data.autoFill === true && maxBallots > 0,   // tuỳ chọn, mặc định tắt: khoá 5s cuối + bù phiếu còn thiếu
   };
 }
+
+/** Tự bù phiếu: khoá bầu trên điện thoại trước giờ đóng bấy nhiêu ms (khớp duration.value(5, 's') trong rules). */
+export const LOCK_MS = 5000;
+
+/** Giờ ngừng nhận phiếu: bật tự bù thì sớm hơn giờ đóng LOCK_MS, còn lại đúng giờ đóng. */
+export const voteEndOf = (poll) => (poll.autoFill && poll.closeAt ? poll.closeAt - LOCK_MS : poll.closeAt);
+
+/** Điện thoại còn được bầu không (màn hình chính vẫn dùng phaseOf, đếm tới giờ đóng). */
+export const votingOpen = (poll, now = Date.now()) =>
+  Boolean(poll.openAt && poll.closeAt) && now >= poll.openAt && now < voteEndOf(poll);
 
 /** Trạng thái theo giờ: 'draft' (chưa đặt giờ) | 'waiting' | 'open' | 'closed'. */
 export function phaseOf(poll, now = Date.now()) {
@@ -76,13 +89,28 @@ export async function getImages(pid) {
 
 /**
  * Theo dõi kết quả công khai (polls/{pid}/media/results), do máy admin tổng hợp (xem tally.js).
- * cb({ counts: { id: n }, ballots, real }) — chưa có doc thì counts rỗng.
+ * cb({ counts: { id: n }, ballots, real, from?, fill? }) — chưa có doc thì counts rỗng.
+ * from / fill chỉ có khi cuộc bật tự bù và đã tới lúc bù: from = số trước khi bù, counts = số cuối.
  */
 export const watchResults = (pid, cb, onError) =>
   onSnapshot(doc(db, 'polls', pid, 'media', 'results'), (s) => {
     const d = s.exists() ? s.data() : {};
-    cb({ counts: d.counts ?? {}, ballots: d.ballots ?? 0, real: d.real ?? 0 });
+    cb({ counts: d.counts ?? {}, ballots: d.ballots ?? 0, real: d.real ?? 0, from: d.from ?? null, fill: d.fill ?? null, fromBallots: d.fromBallots ?? 0 });
   }, onError);
+
+/** Nền màn hình chính: polls/{pid}/media/theme { bg, css, dim, fit }. */
+const normTheme = (d = {}) => ({
+  bg: typeof d.bg === 'string' ? d.bg : '',
+  css: typeof d.css === 'string' ? d.css : '',
+  dim: Math.min(0.8, Math.max(0, Number(d.dim) || 0)),
+  fit: d.fit === 'contain' ? 'contain' : 'cover',
+});
+
+export const getTheme = (pid) =>
+  getDoc(doc(db, 'polls', pid, 'media', 'theme')).then((s) => normTheme(s.exists() ? s.data() : {}));
+
+export const watchTheme = (pid, cb, onError) =>
+  onSnapshot(doc(db, 'polls', pid, 'media', 'theme'), (s) => cb(normTheme(s.exists() ? s.data() : {})), onError);
 
 /** MSNV mà máy này đã dùng để bầu trong cuộc này (null nếu chưa bầu). */
 export async function myVote(pid, uid) {

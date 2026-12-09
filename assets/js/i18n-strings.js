@@ -237,6 +237,7 @@ export const S = {
   'vt.waiting': ['Cổng bình chọn mở lúc {time}', 'Voting opens at {time}'],
   'vt.opensIn': ['Còn {left}', 'In {left}'],
   'vt.closed': ['Cổng bình chọn đã đóng. Cảm ơn bạn!', 'Voting is closed. Thank you!'],
+  'vt.full': ['Đã đủ số phiếu bình chọn. Cảm ơn bạn!', 'The vote limit has been reached. Thank you!'],
   'vt.closesIn': ['Đóng cổng sau {left}', 'Closes in {left}'],
   'vt.msnv.label': ['Nhập MSNV của bạn để bình chọn', 'Enter your employee ID to vote'],
   'vt.msnv.next': ['Tiếp tục', 'Continue'],
@@ -261,6 +262,7 @@ export const S = {
   'vt.err.denied': ['Không gửi được phiếu. Vui lòng thử lại hoặc báo BTC.', 'Your vote couldn’t be sent. Please try again or contact the organizers.'],
   'vt.err.used': ['MSNV này đã được dùng để bình chọn — mỗi MSNV chỉ bầu được 1 lần.', 'This employee ID has already voted — each ID can vote only once.'],
   'vt.err.closed': ['Cổng bình chọn không mở vào lúc này.', 'Voting isn’t open right now.'],
+  'vt.err.full': ['Đã đủ số phiếu, không nhận thêm phiếu.', 'The vote limit has been reached; no more votes are accepted.'],
   'vt.err.net': ['Có lỗi kết nối. Vui lòng thử lại.', 'Connection error. Please try again.'],
   'vt.err.auth': ['Không kết nối được. Nếu đang mở trong Zalo/Messenger, hãy chọn “Mở bằng trình duyệt”.', 'Couldn’t connect. If you’re inside Zalo/Messenger, choose “Open in browser”.'],
 
@@ -279,6 +281,7 @@ export const S = {
   'st.closed': ['Đã đóng cổng bình chọn', 'Voting closed'],
   'st.votes': ['{n} lượt bình chọn', '{n} votes'],
   'st.votes.1': ['1 lượt bình chọn', '1 vote'],
+  'st.votesOf': ['{n} / {max} lượt bình chọn', '{n} / {max} votes'],
   'st.pickRule.1': ['Mỗi người chọn 1', 'Pick 1 each'],
   'st.pickRule': ['Mỗi người chọn tối đa {n}', 'Pick up to {n} each'],
   'st.board': ['Bảng vinh danh', 'Leaderboard'],

@@ -14,6 +14,7 @@ _Cập nhật lần cuối: 2026-12-09_
 - Song ngữ VI/EN cho landing + mini game.
 
 ## Việc gần đây
+- 2026-12-09 Bình chọn: Tổng số phiếu tối đa, Tự bù phiếu 5s cuối (tuỳ chọn, mặc định tắt), nền KV + CSS tuỳ chỉnh cho màn hình chính. **Cần Publish lại rules.** Đã thử thuật toán chia phiếu bù bằng Node; **chưa thử đầu-cuối với Firebase** (gộp vào lần thử bình chọn thật).
 - 2026-12-09 Bảng vinh danh: bục bên trái 70%, người ngoài bục danh sách dọc bên phải 30% (nhiều người thì cuộn); điện thoại dọc cuộn xuống; nút VI | EN trên điện thoại xuống góc dưới trái. Rules không đổi.
 - 2026-12-09 Nhân vật người đổi sang chibi GLB (Kenney Mini Characters, CC0, ~1 MB, `chibi.js`); tải lỗi thì dùng người dựng bằng code. Rules không đổi. Thử Chrome desktop 114–144 FPS; **chưa thử điện thoại thật**.
 - 2026-12-08 Nhân vật người phong cách tả thực theo ảnh mẫu (áo thun / caro / blouse + jean, váy, boot, sneaker; mặt + tóc người thật; dáng đan tay, đút túi). Rules không đổi. Thử Chrome desktop 100–145 FPS.

@@ -150,6 +150,19 @@
 .st-bg i:nth-child(3) { background: var(--c-purple); left: 20vmax; bottom: -35vmax; animation-delay: -17s; }
 @keyframes st-drift { to { transform: translate(8vmax, 6vmax) scale(1.15); } }
 
+/* nền KV do admin tải lên (media/theme); --st-kv-dim = lớp tối phủ lên để chữ dễ đọc */
+.st-kv {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  display: none;
+  background: #0b1530 center / var(--st-kv-fit, cover) no-repeat;
+}
+.st-kv::after { content: ''; position: absolute; inset: 0; background: rgb(0 0 0 / var(--st-kv-dim, 0)); }
+.st.has-kv .st-kv { display: block; }
+.st.has-kv .st-bg { display: none; }
+
 .st-gate { position: relative; z-index: 1; margin: 18vh auto 0; }
 .st-gate .actions { justify-content: flex-start; }
 
@@ -546,7 +559,9 @@ body[data-phase='open'] .st-qr b { font-size: 12px; text-align: center; }
 .poll-form .poll-check input { flex: none; width: 22px; height: 22px; margin: 2px 0 0; padding: 0; accent-color: var(--c-blue); }
 .poll-check span { display: grid; gap: 4px; font-size: 14px; }
 .poll-check small { font-size: 12.5px; line-height: 1.5; color: var(--muted); }
-.poll-form input:not([type='file']):not([type='checkbox']) {
+.poll-form input:not([type='file']):not([type='checkbox']):not([type='range']),
+.poll-form select,
+.poll-form textarea {
   min-width: 0;
   padding: 10px 14px;
   border-radius: 12px;
@@ -555,7 +570,35 @@ body[data-phase='open'] .st-qr b { font-size: 12px; text-align: center; }
   color: var(--ink);
   font: 600 15px var(--sans);
 }
-.poll-form input:focus-visible { outline: 2px solid var(--c-blue); outline-offset: 1px; }
+.poll-form textarea { width: 100%; resize: vertical; font: 500 13px/1.5 ui-monospace, Consolas, monospace; }
+.poll-form input:focus-visible, .poll-form select:focus-visible, .poll-form textarea:focus-visible { outline: 2px solid var(--c-blue); outline-offset: 1px; }
+.poll-check:has(input:disabled) { opacity: 0.6; cursor: not-allowed; }
+.pf-inline { display: flex; gap: 8px; align-items: center; }
+.pf-inline input, .pf-inline select { flex: 1; }
+.pf-theme { margin: 14px 0 4px; padding: 12px 14px 4px; border: 2px dashed var(--line); border-radius: 14px; }
+.pf-theme legend { padding: 0 6px; font-weight: 800; color: var(--c-blue); }
+.pf-theme > label { display: grid; gap: 6px; margin-top: 12px; font-size: 13px; font-weight: 700; }
+.pf-theme-row { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+.pf-theme-opts { flex: 1 1 260px; display: grid; gap: 10px; }
+.pf-theme-opts label { display: grid; gap: 6px; font-size: 13px; font-weight: 700; }
+.pf-theme-opts input[type='range'] { accent-color: var(--c-blue); }
+.pf-kv {
+  position: relative;
+  flex: none;
+  width: 256px;
+  aspect-ratio: 16 / 9;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 14px;
+  border: 2px dashed var(--line);
+  background: #f2f6fb;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.pf-kv img { width: 100%; height: 100%; object-fit: cover; }
+.pf-kv input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .poll-cands { display: grid; gap: 10px; margin: 8px 0 12px; padding-left: 26px; }
 .poll-cands li { display: flex; align-items: center; gap: 12px; }
 .poll-cands li::marker { font-weight: 900; color: var(--c); }

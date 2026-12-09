@@ -140,9 +140,12 @@ service cloud.firestore {
     //                           không giới hạn số ứng viên; barN = số người "Trên bục" (có cột) ở bảng vinh danh
     //                           adjust = { id: +/-n } số phiếu admin chỉnh tay
     //                           requireMsnv = false: không cần MSNV, khoá phiếu là uid ẩn danh (mỗi máy 1 phiếu); thiếu = true
+    //                           maxBallots? = trần tổng số phiếu (thiếu / 0 = không giới hạn; chặn mềm theo media/results.real)
+    //                           autoFill? = true: ngừng nhận phiếu 5s trước closeAt, máy admin bù phiếu còn thiếu (thiếu = tắt)
     // polls/{pid}/media/images, images-1, images-2…  { imgs: { id: dataURL } }   ảnh ứng viên, chia nhiều doc (mỗi doc ≤ 1 MiB)
-    // polls/{pid}/media/results { counts: { id: n }, ballots, real, at }  kết quả công khai cho màn hình chính,
-    //                           máy admin đếm phiếu + adjust rồi ghi (người xem không cần đăng nhập)
+    // polls/{pid}/media/results { counts: { id: n }, ballots, real, at, from?, fromBallots?, fill? }  kết quả công khai cho
+    //                           màn hình chính, máy admin đếm phiếu + adjust (+ bù) rồi ghi (người xem không cần đăng nhập)
+    // polls/{pid}/media/theme   { bg, css, dim, fit }  nền KV + CSS tuỳ chỉnh của màn hình chính
     // polls/{pid}/votes/{msnv}  { picks:[id], uid, at }    1 MSNV = 1 phiếu, không sửa / xoá được
     // polls/{pid}/voters/{uid}  { msnv, at }               1 máy (uid ẩn danh) chỉ bầu bằng 1 MSNV mỗi cuộc
     // Người bầu đăng nhập ẩn danh (Anonymous Auth); ai bầu ai chỉ admin đọc được.
@@ -175,6 +178,15 @@ service cloud.firestore {
 
     // phiếu hợp lệ: trong giờ mở cổng, MSNV có thật (hoặc = uid nếu cuộc không yêu cầu MSNV),
     // chọn 1..maxPicks ứng viên khác nhau, tạo cùng batch với voters/{uid}
+    // tự bù (autoFill): ngừng nhận phiếu 5s trước giờ đóng (khớp LOCK_MS trong vote/api.js)
+    function voteEnd(p) {
+      return p.get('autoFill', false) == true ? p.closeAt - duration.value(5, 's') : p.closeAt;
+    }
+    // trần tổng số phiếu (chặn mềm: số phiếu thật do máy admin tổng hợp ~1s/lần, có thể lố vài phiếu)
+    function underCap(pid, p) {
+      let res = /databases/$(database)/documents/polls/$(pid)/media/results;
+      return p.get('maxBallots', 0) == 0 || !exists(res) || get(res).data.get('real', 0) < p.maxBallots;
+    }
     function voteOk(pid, msnv) {
       let p = get(pollDoc(pid)).data;
       let d = request.resource.data;
@@ -182,7 +194,8 @@ service cloud.firestore {
         && d.uid == request.auth.uid
         && d.at == request.time
         && p.openAt is timestamp && p.closeAt is timestamp
-        && request.time >= p.openAt && request.time < p.closeAt
+        && request.time >= p.openAt && request.time < voteEnd(p)
+        && underCap(pid, p)
         && (p.get('requireMsnv', true) == false ? msnv == request.auth.uid : exists(employeeDoc(msnv)))
         && d.picks is list
         && d.picks.size() >= 1 && d.picks.size() <= p.maxPicks

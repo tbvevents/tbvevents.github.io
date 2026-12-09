@@ -182,11 +182,49 @@
                 <label>Trên bục (số người có cột)<input id="pf-bars" type="number" min="1" value="3" required /></label>
                 <label>Mở cổng lúc<input id="pf-open" type="datetime-local" /></label>
                 <label>Đóng cổng lúc<input id="pf-close" type="datetime-local" /></label>
+                <label>Tổng số phiếu tối đa (trống = không giới hạn)
+                  <span class="pf-inline">
+                    <input id="pf-maxballots" type="number" min="1" step="1" placeholder="Không giới hạn" />
+                    <button class="btn btn-ghost btn-small" id="pf-count-emp" type="button" title="Điền số nhân viên trong danh sách">Lấy số nhân viên</button>
+                  </span>
+                </label>
               </div>
               <label class="poll-check">
                 <input id="pf-msnv" type="checkbox" checked />
                 <span><b>Yêu cầu nhập MSNV</b><small>Bật: phải nhập đúng MSNV có trong danh sách nhân viên, mỗi MSNV 1 phiếu. Tắt: ai có link / QR cũng bình chọn được, mỗi máy (trình duyệt) 1 phiếu — tab ẩn danh hoặc trình duyệt khác vẫn bầu thêm được, chỉ nên dùng cho bình chọn vui.</small></span>
               </label>
+              <label class="poll-check">
+                <input id="pf-autofill" type="checkbox" disabled />
+                <span><b>Tự bù phiếu 5 giây cuối</b> (tuỳ chọn, mặc định tắt; cần nhập Tổng số phiếu tối đa)<small>Bật: còn 5 giây thì điện thoại ngừng nhận phiếu, đồng hồ trên màn hình chính vẫn đếm đến hết giờ. Số phiếu còn thiếu (tổng tối đa − số phiếu đã có) được chia đều cho mọi người, không làm đổi thứ tự; số trên màn hình chính chạy dần trong 5 giây cuối. Cần có máy admin đang mở lúc đó. Tắt: giữ nguyên như bình thường.</small></span>
+              </label>
+              <fieldset class="pf-theme">
+                <legend>Nền màn hình chính (không bắt buộc)</legend>
+                <div class="pf-theme-row">
+                  <label class="pf-kv" title="Chọn ảnh KV">
+                    <img id="pf-kv-img" alt="" hidden />
+                    <span id="pf-kv-empty">+ Ảnh nền KV</span>
+                    <input id="pf-kv" type="file" accept="image/*" />
+                  </label>
+                  <div class="pf-theme-opts">
+                    <button class="btn btn-ghost btn-small" id="pf-kv-del" type="button">Xoá ảnh nền</button>
+                    <label>Cách đặt ảnh
+                      <select id="pf-kv-fit">
+                        <option value="cover">Phủ kín màn hình (cắt bớt mép)</option>
+                        <option value="contain">Hiện trọn ảnh</option>
+                      </select>
+                    </label>
+                    <label>Làm tối ảnh để chữ dễ đọc: <b id="pf-kv-dim-val">0%</b><input id="pf-kv-dim" type="range" min="0" max="0.8" step="0.05" value="0" /></label>
+                    <span class="pf-inline">
+                      <select id="pf-theme-from"><option value="">— Chép nền từ cuộc khác —</option></select>
+                      <button class="btn btn-ghost btn-small" id="pf-theme-copy" type="button">Chép</button>
+                    </span>
+                  </div>
+                </div>
+                <label>CSS tuỳ chỉnh (áp dụng cho trang màn hình chính)
+                  <textarea id="pf-css" rows="5" maxlength="20000" spellcheck="false" placeholder=".st-title { color: #fff; text-shadow: 0 2px 8px #000; }&#10;.st-pill { background: rgb(0 0 0 / .4); }"></textarea>
+                </label>
+                <p class="fine">Ảnh tự thu về tối đa 1920px. Một số class hay dùng: <code>.st-title</code> (tên cuộc), <code>.st-pill</code> (đồng hồ, số phiếu), <code>.st-row</code> (hàng cột phiếu), <code>.st-board</code> (bảng vinh danh), <code>.st-kv</code> (lớp ảnh nền).</p>
+              </fieldset>
               <p class="fine">Để trống giờ mở/đóng = chưa lên lịch; có thể bấm <b>Mở ngay</b> trong danh sách khi lên sân khấu. Ảnh tự cắt vuông và thu nhỏ trước khi lưu. Màu của từng người theo thứ tự trong danh sách. <b>Trên bục</b>: bao nhiêu người đầu của Top N đứng trên bục có cột (hạng 1 ở giữa), số còn lại hiện dạng danh sách.</p>
               <p class="fine" id="pf-count"></p>
               <ol class="poll-cands" id="pf-cands"></ol>

@@ -5,6 +5,11 @@ Ghi lại các thay đổi đáng chú ý của trang YEP 2026. Mục mới nh�
 ## 2026-12-09
 
 ### Thêm
+- **Bình chọn – Tổng số phiếu tối đa** (`maxBallots`, trống = không giới hạn): đủ số thì điện thoại báo "Đã đủ số phiếu", rules từ chối phiếu mới (chặn mềm theo `media/results.real`, có thể lố vài phiếu khi dồn). Nút *Lấy số nhân viên*.
+- **Bình chọn – Tự bù phiếu 5 giây cuối** (`autoFill`, tuỳ chọn, mặc định tắt): điện thoại ngừng nhận phiếu khi còn 5s, màn hình chính vẫn đếm tới giờ đóng; máy admin chia đều số phiếu còn thiếu tới trần cho mọi người, không đổi thứ tự / hoà; số trên màn hình chính chạy dần trong 5s cuối. Kết quả có thêm `from` / `fill`; CSV thêm cột *Bù tự động*.
+- **Bình chọn – Nền màn hình chính**: tải ảnh KV, cách đặt ảnh, làm tối, CSS tuỳ chỉnh cho từng cuộc (`polls/{id}/media/theme`), chép nền từ cuộc khác.
+- **Cần Publish lại rules** (`voteOk`: giờ ngừng nhận phiếu khi bật tự bù + trần tổng số phiếu). Cuộc cũ không có field mới → chạy như trước.
+
 - **Cảnh 3D: nhân vật chibi từ file GLB** thay cho người dựng bằng code. Dùng pack *Mini Characters* của Kenney (CC0, miễn phí cả mục đích thương mại): 11 nhân vật (6 nữ, 5 nam; bỏ cảnh sát và cướp biển), một ảnh màu 10 KB, tổng ~1 MB trong `assets/models/chibi/`. File GLB đã bỏ animation trùng lặp; clip `idle` / `walk` dùng chung trong `anims.glb`.
 - Module mới `assets/js/world/chibi.js`: tải model trước khi dựng cảnh, mỗi người một bản clone + AnimationMixer. Đi bộ theo quãng đường nên chân không trượt; vẫy tay, giơ tay reo, vỗ tay, nhảy, cầm mic, vẫy cờ, nắm tay vòng tròn ghi đè lên xương bằng code; vẫn nhìn camera, nghiêng khi rẽ, cầm bóng bay / vòng tay phát sáng.
 - Tải GLB lỗi → tự dùng người dựng bằng code như cũ (`characters.js`), cảnh vẫn chạy.
@@ -14,7 +19,7 @@ Ghi lại các thay đổi đáng chú ý của trang YEP 2026. Mục mới nh�
 - Vòng tròn nắm tay (Hoà Sắc) rộng hơn cho vừa dáng chibi.
 - **Bình chọn – bảng vinh danh** (`stage.html`): người trong Top N nhưng không lên bục giờ hiện thành danh sách dọc bên phải (bục 70% : danh sách 30%) thay vì dàn ngang dưới bục (tên bị cắt). Hàng giữ cỡ cố định, nhiều người thì khung bên phải có thanh cuộn; điện thoại dọc: bục giữ nguyên chiều cao, danh sách bên dưới, cuộn xuống.
 - **Màn hình bình chọn trên điện thoại**: nút VI | EN chuyển xuống góc dưới trái, cạnh nút toàn màn hình (trước ở góc trên phải, đè lên KV).
-- Rules không đổi, không cần Publish.
+- Các mục Sửa ở trên không đổi rules (nhưng mục Thêm về bình chọn cùng ngày **cần Publish lại rules**).
 
 ## 2026-12-08
 

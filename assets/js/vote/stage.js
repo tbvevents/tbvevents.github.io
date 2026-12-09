@@ -62,9 +62,15 @@ function run(api, qr) {
   let shapeKey = '';   // đổi khi danh sách ứng viên đổi → dựng lại các khối
   let votesLoaded = false;
   let celebrated = false;
+  let shownBallots = 0;   // tổng phiếu đang hiện (trong lúc chạy số tự bù thì tăng dần)
+  let ramp = null;        // tự bù: hoạt ảnh số chạy dần trong 5s cuối
+  let fillKey = '';       // đã chạy hoạt ảnh cho kết quả bù này chưa
   const url = api.voteUrl(pid);
 
   api.getImages(pid).then((x) => { imgs = x; shapeKey = ''; draw(); }).catch((e) => console.warn(e));
+
+  // nền KV + CSS tuỳ chỉnh (admin đặt cho từng cuộc ở media/theme)
+  api.watchTheme(pid, applyTheme, (e) => console.warn('theme', e));
 
   api.watchPoll(pid, (p) => {
     if (!p) { gate(t('vt.notFound')); return; }
@@ -78,6 +84,15 @@ function run(api, qr) {
     counts = r.counts;
     ballots = r.ballots;
     votesLoaded = true;
+    // tự bù (chỉ khi cuộc bật): số chạy dần từ `from` tới số cuối, kết thúc đúng lúc đóng cổng
+    if (r.fill && r.from && phase === 'open') {
+      const key = JSON.stringify(r.counts);
+      if (key !== fillKey) { fillKey = key; startRamp(r); return; }
+      if (ramp) return;
+    }
+    if (ramp && !r.fill) stopRamp();
+    if (ramp) return;
+    shownBallots = ballots;
     update();
   }, (err) => { console.warn(err); toast(t('vt.err.net')); });
 
@@ -125,7 +140,9 @@ function run(api, qr) {
       : phase === 'waiting' ? t('st.waiting', { left: api.fmtLeft(poll.openAt - now) })
         : phase === 'open' ? t('st.open', { left: api.fmtLeft(poll.closeAt - now) })
           : t('st.closed');
-    $('#st-total').textContent = tn('st.votes', ballots);
+    $('#st-total').textContent = poll.maxBallots
+      ? t('st.votesOf', { n: shownBallots, max: poll.maxBallots })
+      : tn('st.votes', shownBallots);
   }
 
   /** Dựng lại toàn bộ màn theo trạng thái (chỉ khi cấu hình / trạng thái / ngôn ngữ đổi). */
@@ -144,6 +161,7 @@ function run(api, qr) {
     $('#st-board').hidden = phase !== 'closed';
     $('#st-qr').hidden = phase === 'closed';
     document.body.dataset.phase = phase;
+    if (phase !== 'open') { stopRamp(); shownBallots = ballots; }
     if (phase !== 'closed') celebrated = false;
     if (phase === 'draft' || phase === 'waiting') drawGrid();
     else if (phase === 'open') { drawRace(); update(); }
@@ -182,18 +200,94 @@ function run(api, qr) {
     if (!poll) return;
     status();
     if (phase === 'closed') { drawBoard(); return; }
-    if (phase !== 'open') return;
-    const max = Math.max(0, ...poll.candidates.map((c) => counts[c.id] ?? 0));
+    if (phase !== 'open' || ramp) return;
+    paint(counts, ballots, true);
+  }
+
+  /** Vẽ cột + số theo bảng số `m`; `smooth` = số chạy 0,7s (phiếu thật), không thì đặt thẳng (đang chạy tự bù). */
+  function paint(m, total, smooth) {
+    const max = Math.max(0, ...poll.candidates.map((c) => m[c.id] ?? 0));
     for (const row of document.querySelectorAll('.st-row')) {
-      const n = counts[row.dataset.id] ?? 0;
-      const pct = ballots ? Math.round((n / ballots) * 100) : 0;
+      const n = m[row.dataset.id] ?? 0;
+      const pct = total ? Math.round((n / total) * 100) : 0;
       // cột dài nhất chạm 100%, cột có phiếu tối thiểu 4% để vẫn thấy chất lỏng
       row.querySelector('.st-fill').style.setProperty('--w', `${max ? Math.max(n ? 4 : 0, (n / max) * 100) : 0}%`);
       row.classList.toggle('is-lead', n > 0 && n === max);
       row.classList.toggle('has', n > 0);
-      tween(row.querySelector('.st-val b'), n);
+      const b = row.querySelector('.st-val b');
+      if (smooth) tween(b, n);
+      else if (b.dataset.n !== String(n)) {
+        b.dataset.n = String(n);
+        b.textContent = String(n);
+        row.classList.remove('is-bump');
+        void b.offsetWidth;
+        row.classList.add('is-bump');
+      }
       row.querySelector('.st-val small').textContent = `${pct}%`;
     }
+  }
+
+  /* ── tự bù: số chạy dần trong 5s cuối ── */
+  // Mỗi người tăng theo nhịp riêng (vài đợt ngẫu nhiên) nên không nhảy đồng loạt; theo hạng, người dưới không bao giờ
+  // vượt người trên (số bù chia đều nên thứ tự cuối = thứ tự trước khi bù). Hết giờ đóng thì chuyển bảng vinh danh.
+  function startRamp(r) {
+    stopRamp();
+    const now = Date.now();
+    const end = Math.max(poll.closeAt - 150, now + 2500);
+    const order = poll.candidates
+      .map((c, i) => ({ id: c.id, i, from: r.from[c.id] ?? 0, to: r.counts[c.id] ?? 0 }))
+      .sort((a, b) => b.to - a.to || a.i - b.i);
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || end - now < 400) {
+      shownBallots = r.ballots;
+      paint(r.counts, r.ballots, true);
+      status();
+      return;
+    }
+    // đường tăng của từng người: các mốc (thời gian, tiến độ) ngẫu nhiên, tăng dần, kết thúc ở (1, 1)
+    for (const o of order) {
+      const k = 3 + Math.floor(Math.random() * 3);
+      const xs = Array.from({ length: k }, () => 0.08 + Math.random() * 0.84).sort((a, b) => a - b);
+      const ws = Array.from({ length: k + 1 }, () => 0.4 + Math.random());
+      const sum = ws.reduce((a, b) => a + b, 0);
+      let acc = 0;
+      o.knots = [[0, 0], ...xs.map((x, j) => [x, (acc += ws[j]) / sum]), [1, 1]];
+    }
+    const shown = {};
+    const step = () => {
+      const p = Math.min(1, (Date.now() - now) / (end - now));
+      let prev = null;
+      let sum = 0;
+      for (const o of order) {
+        let v = Math.round(o.from + (o.to - o.from) * curve(o.knots, p));
+        if (prev) v = Math.min(v, shown[prev.id] - (prev.from > o.from ? 1 : 0));
+        v = Math.max(o.from, Math.min(o.to, v));
+        shown[o.id] = v;
+        sum += v - o.from;
+        prev = o;
+      }
+      const span = order.reduce((a, o) => a + o.to - o.from, 0);
+      shownBallots = p >= 1 ? r.ballots : Math.round(r.fromBallots + (r.ballots - r.fromBallots) * (span ? sum / span : p));
+      paint(shown, shownBallots, false);
+      status();
+      if (p >= 1) { ramp = null; return; }
+      ramp = setTimeout(step, 110 + Math.random() * 90);
+    };
+    ramp = setTimeout(step, 0);
+  }
+
+  function stopRamp() {
+    clearTimeout(ramp);
+    ramp = null;
+  }
+
+  /** Nền KV + CSS tuỳ chỉnh. */
+  function applyTheme(th) {
+    const kv = $('#st-kv');
+    document.body.classList.toggle('has-kv', Boolean(th.bg));
+    kv.style.backgroundImage = th.bg ? `url("${th.bg}")` : '';
+    document.body.style.setProperty('--st-kv-fit', th.fit);
+    document.body.style.setProperty('--st-kv-dim', String(th.dim));
+    $('#st-custom').textContent = th.css;
   }
 
   function drawBoard() {
@@ -235,6 +329,19 @@ function run(api, qr) {
       </li>`).join('');
     if (votesLoaded && !celebrated) { celebrated = true; confetti(); }
   }
+}
+
+/** Tiến độ 0..1 theo các mốc [x, y] (nội suy, làm mềm từng đoạn). */
+function curve(knots, p) {
+  for (let j = 1; j < knots.length; j++) {
+    const [x0, y0] = knots[j - 1];
+    const [x1, y1] = knots[j];
+    if (p <= x1) {
+      const k = x1 > x0 ? (p - x0) / (x1 - x0) : 1;
+      return y0 + (y1 - y0) * (k * k * (3 - 2 * k));
+    }
+  }
+  return 1;
 }
 
 /** Số chạy từ giá trị cũ tới mới. */

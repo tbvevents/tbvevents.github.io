@@ -70,9 +70,16 @@ async function start() {
   ]);
   if (vm) voted = { msnv: vm, picks: saved()?.msnv === vm ? saved().picks : null };
 
+  let realBallots = 0;   // số phiếu thật (chỉ theo dõi khi cuộc có trần tổng số phiếu)
+  let stopResults = null;
+
   api.watchPoll(pid, (p) => {
     poll = p;
     view = '';
+    // cuộc có trần: đọc kết quả công khai (1 doc nhỏ) để báo "đã đủ phiếu"; không có trần thì không đọc thêm
+    if (p?.maxBallots && !stopResults) {
+      stopResults = api.watchResults(pid, (r) => { realBallots = r.real; render(); }, (e) => console.warn(e));
+    } else if (!p?.maxBallots && stopResults) { stopResults(); stopResults = null; realBallots = 0; }
     render();
   }, (err) => { console.warn(err); message(t('vt.err.net')); });
 
@@ -86,15 +93,18 @@ async function start() {
   function render() {
     if (poll === undefined) return;
     if (poll === null) { if (view !== 'nf') { view = 'nf'; message(t('vt.notFound')); } return; }
-    const phase = api.phaseOf(poll);
     const now = Date.now();
+    // điện thoại ngừng nhận phiếu ở voteEndOf (bật tự bù thì sớm hơn giờ đóng 5s), đủ trần thì cũng ngừng
+    let phase = api.phaseOf(poll, now);
+    if (phase === 'open' && !api.votingOpen(poll, now)) phase = 'closed';
+    else if (phase === 'open' && poll.maxBallots && realBallots >= poll.maxBallots) phase = 'full';
     // cuộc không yêu cầu MSNV: khoá phiếu là uid ẩn danh của máy (rules kiểm tra), bỏ qua màn nhập MSNV
     if (!poll.requireMsnv && msnv !== user.uid) { msnv = user.uid; name = ''; picks = []; }
     else if (poll.requireMsnv && msnv === user.uid) { msnv = ''; name = ''; picks = []; }
     const key = voted ? 'done' : phase === 'open' ? (msnv ? (poll.requireMsnv ? 'pick' : 'pick-anon') : 'msnv') : phase;
     const timer = $('#v-timer');
     timer.hidden = !(phase === 'open' && !voted);
-    if (!timer.hidden) timer.textContent = t('vt.closesIn', { left: api.fmtLeft(poll.closeAt - now) });
+    if (!timer.hidden) timer.textContent = t('vt.closesIn', { left: api.fmtLeft(api.voteEndOf(poll) - now) });
     if (key === 'waiting') $('#v-msg-count').textContent = t('vt.opensIn', { left: api.fmtLeft(poll.openAt - now) });
     if (key === view) return;
     view = key;
@@ -104,6 +114,7 @@ async function start() {
     if (key === 'draft') return waitingScreen(t('vt.draft'), false);
     if (key === 'waiting') return waitingScreen(t('vt.waiting', { time: fmtTime(poll.openAt) }), true);
     if (key === 'closed') return message(t('vt.closed'), title());
+    if (key === 'full') return message(t('vt.full'), title());
     if (key === 'msnv') { show('v-msnv'); $('#v-msnv-input').focus(); return; }
     renderPick();
   }
@@ -216,11 +227,13 @@ async function start() {
       console.warn(err);
       dlg.close();
       if (err?.code !== 'permission-denied') toast(t('vt.err.net'));
-      else if (api.phaseOf(poll) !== 'open') toast(t('vt.err.closed'));
+      else if (!api.votingOpen(poll)) toast(t('vt.err.closed'));
       else {
-        // máy này đã bầu ở tab khác, hoặc MSNV đã được dùng
+        // máy này đã bầu ở tab khác, MSNV đã được dùng, hoặc đã đủ trần tổng số phiếu
         const vm2 = await api.myVote(pid, user.uid).catch(() => null);
-        if (vm2) { voted = { msnv: vm2, picks: null }; render(); } else toast(t(poll.requireMsnv ? 'vt.err.used' : 'vt.err.denied'));
+        if (vm2) { voted = { msnv: vm2, picks: null }; render(); }
+        else if (poll.maxBallots && realBallots >= poll.maxBallots) { render(); toast(t('vt.err.full')); }
+        else toast(t(poll.requireMsnv ? 'vt.err.used' : 'vt.err.denied'));
       }
     } finally {
       sending = false;
